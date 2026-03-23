@@ -1,0 +1,56 @@
+{
+  "name": "code-tabs",
+  "version": "0.1.0",
+  "description": "Web component that help you to organize your technical instructions in a single place",
+  "type": "module",
+  "scripts": {
+    "start": "echo \"Hello world\"",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "build": "tsc",
+    "type-check": "tsc --noEmit",
+    "tsdown:build": "tsdown",
+    "dev": "vite",
+    "generate": "plop"
+  },
+  "author": {
+    "name": "José Martínez Santana"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/MetalbolicX/code-tabs.git"
+  },
+  "bugs": {
+    "url": "https://github.com/MetalbolicX/code-tabs/issues"
+  },
+  "files": [
+    "dist"
+  ],
+  "license": "MIT",
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.1.0",
+    "eslint-plugin-jsdoc": "^62.8.0",
+    "eslint-plugin-perfectionist": "^5.7.0",
+    "eslint-plugin-unicorn": "^63.0.0",
+    "plop": "^4.0.5",
+    "tsdown": "^0.21.4",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.57.1",
+    "vite": "^8.0.2"
+  },
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "main": "./dist/index.umd.js",
+  "exports": {
+    "imports": {
+      "types": "./dist/index.d.mts",
+      "default": "./dist/index.mjs"
+    },
+    "require": {
+      "types": "./dist/index.d.cts",
+      "default": "./dist/index.cjs"
+    }
+  }
+}
