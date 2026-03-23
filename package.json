@@ -7,10 +7,10 @@
     "start": "echo \"Hello world\"",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "build": "tsc",
     "type-check": "tsc --noEmit",
     "tsdown:build": "tsdown",
     "dev": "vite",
+    "build": "vite build",
     "generate": "plop"
   },
   "author": {

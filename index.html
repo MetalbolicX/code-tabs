@@ -1,12 +1,23 @@
-<!DOCTYPE html>
+<!Doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Code tabs web component</title>
-</head>
-<body>
-
-  <script type="module" src="./src/index.mts" lang="ts"></script>
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Code tabs web component</title>
+  </head>
+  <body>
+    <code-block>
+      <code-tab data-label="Gleam" data-language="Gleam" data-escaped="true">
+        console.log("Hello, Gleam!");
+      </code-tab>
+      <code-tab
+        data-label="TypeScript"
+        data-language="TypeScript"
+        data-escaped="true"
+      >
+        console.log("Hello, TypeScript!");
+      </code-tab>
+    </code-block>
+    <script type="module" src="./src/index.mts" lang="ts"></script>
+  </body>
 </html>
