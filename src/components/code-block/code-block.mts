@@ -20,7 +20,7 @@ export class CodeBlock extends HTMLElement {
   connectedCallback(): void {
     if (!this.shadowRoot) return;
 
-    const templateHTML = `
+    const templateHTML = /*html*/`
       <style>
         :host{
           --tabs-border-color: rgb(81, 111, 132);
@@ -39,6 +39,7 @@ export class CodeBlock extends HTMLElement {
           display:block;
           background:var(--tabs-bg-color);
         }
+
         .code-block__tablist{
           display:flex;
           align-items:center;
@@ -46,12 +47,15 @@ export class CodeBlock extends HTMLElement {
           overflow:auto;
           border-bottom:1px solid var(--tabs-border-color);
         }
+
         :host([aligment="center"]) .code-block__tablist{
           justify-content:center;
         }
+
         :host([aligment="right"]) .code-block__tablist{
           justify-content:flex-end;
         }
+
         .code-block__tablist button{
           appearance:none;
           border:0;
@@ -65,27 +69,34 @@ export class CodeBlock extends HTMLElement {
           cursor:pointer;
           transition:color 120ms ease;
         }
+
         .code-block__tablist button:last-of-type{
           border-right:0;
         }
+
         .code-block__tablist button[disabled]{
           opacity:0.5;
           cursor:not-allowed;
         }
+
         .code-block__tablist button[aria-selected="true"]{
           border-top-color:var(--tabs-accent);
           color:var(--tabs-label-active);
           background:var(--tabs-bg-active);
         }
+
         .code-block__tablist button:hover:not([disabled]){
           color:var(--tabs-label-active);
         }
+
         slot {
           display:block;
         }
+
         ::slotted(code-tab){
           display:block;
         }
+
         ::slotted(code-tab[hidden]){
           display:none !important;
         }
