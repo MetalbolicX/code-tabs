@@ -1,6 +1,5 @@
 import { encodeHtml } from "@/utils/index.mjs";
 
-// Ensure Prism is available in your global scope or imported here.
 declare const Prism: { highlightAllUnder: (element: ShadowRoot | HTMLElement) => void };
 
 /**
@@ -8,11 +7,8 @@ declare const Prism: { highlightAllUnder: (element: ShadowRoot | HTMLElement) =>
  */
 export class CodeTab extends HTMLElement {
   static observedAttributes = ["disabled"];
-
   #copyButton: HTMLButtonElement | null = null;
-
   #codeToCopy = "";
-
   #copyFeedbackTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
@@ -27,19 +23,17 @@ export class CodeTab extends HTMLElement {
     const linesToHighlight = this.getAttribute("data-highlight") ?? "";
 
     const language = rawLanguage.replace("HubL", "jinja2").toLowerCase();
-
     const contentText = (this.textContent ?? "").replace(/^\s+/g, "");
     const code = isEscaped ? contentText : encodeHtml(contentText);
     this.#codeToCopy = contentText;
 
-    // Using createContextualFragment instead of innerHTML
     const templateHTML = /*html*/`
       <style>
-        /* fallback for Firefox and Safari not supporting import assertion */
         @import "{{ get_asset_url('../css/components/prism.css')}}";
         :host {
           display:block;
           background:rgb(26, 31, 37);
+          color:rgb(224, 230, 236);
         }
 
         .code-snippet {
@@ -118,26 +112,14 @@ export class CodeTab extends HTMLElement {
 
         :host pre[class*="language-"] {
           background:rgb(26, 31, 37);
-          color:rgb(224, 230, 236) !important;
           padding:20px 16px 22px;
           border-radius:0;
           overflow:auto;
           position:relative;
           z-index:0;
           font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-          font-size:16px;
+          font-size:14px;
           line-height:1.6;
-        }
-
-        /* Ensure token colors (Prism) and raw code inherit a readable color */
-        :host pre[class*="language-"] *, :host code[class*="language-"] * {
-          color: inherit !important;
-        }
-
-        :host code[class*="language-"] {
-          color:inherit;
-          text-shadow:none;
-          white-space:pre;
         }
       </style>
       <div class="code-snippet">
@@ -151,7 +133,6 @@ export class CodeTab extends HTMLElement {
           <pre class="${lineNumbers}" data-line="${linesToHighlight}"><code class="language-${language}">${code}</code></pre>
       </div>
     `;
-
     this.shadowRoot?.replaceChildren();
     const fragment = document.createRange().createContextualFragment(templateHTML);
     this.shadowRoot?.appendChild(fragment);
@@ -159,7 +140,6 @@ export class CodeTab extends HTMLElement {
     this.#copyButton?.addEventListener("click", this.#onCopyCode);
     this.#syncDisabledState();
 
-    // Tell Prism to syntax highlight the code block
     if (typeof Prism !== "undefined") {
       Prism.highlightAllUnder(this.shadowRoot!);
     }
@@ -178,26 +158,9 @@ export class CodeTab extends HTMLElement {
     }
   }
 
-  /**
-   * Attempts to copy the component's code snippet to the system clipboard and updates the UI copy label.
-   * @description
-   * - If the internal copy button element (`#copyButton`) is not present or the host element has a `disabled`
-   *   attribute, the method returns early without performing any clipboard operations.
-   * - Uses the Clipboard API (`navigator.clipboard.writeText`) to write `#codeToCopy`.
-   * - On success, updates the button label via `#setCopyLabel("Copied")`.
-   * - On failure, catches the error and updates the button label via `#setCopyLabel("Copy failed")`.
-   *
-   * This method handles errors internally and does not throw. Clipboard access may be denied by the browser
-   * or require a user gesture/permission.
-   *
-   * @private
-   * @async
-   * @returns {Promise<void>} Resolves when the copy attempt (and subsequent label update) completes.
-   */
   #onCopyCode = async (): Promise<void> => {
     if (!this.#copyButton) return;
     if (this.hasAttribute("disabled")) return;
-
     try {
       await navigator.clipboard.writeText(this.#codeToCopy);
       this.#setCopyLabel("Copied");
@@ -206,19 +169,8 @@ export class CodeTab extends HTMLElement {
     }
   };
 
-  /**
-   * Sets the copy button's text to the provided label and restores it to "Copy" after 1200ms.
-   * @description
-   * No-op if the internal #copyButton is not available. Any existing feedback timer is cleared
-   * before scheduling a new one so the revert delay is restarted on each invocation. The method
-   * updates the button's textContent immediately and schedules a timeout that will reset it to "Copy".
-   *
-   * @param label - The temporary label to display on the copy button (e.g., "Copied!", "Failed")
-   * @private
-   */
   #setCopyLabel(label: string): void {
     if (!this.#copyButton) return;
-
     this.#copyButton.setAttribute("data-tooltip", label);
 
     if (this.#copyFeedbackTimer !== null) {
@@ -231,18 +183,8 @@ export class CodeTab extends HTMLElement {
     }, 1200);
   }
 
-  /**
-   * Synchronizes the disabled state of the component's internal copy button with the host element.
-   * @description
-   * Reads the host element's "disabled" attribute and applies it to the copy button's
-   * `disabled` property and `aria-disabled` attribute. Returns early if the copy button is not present.
-   *
-   * @private
-   * @returns void
-   */
   #syncDisabledState(): void {
     if (!this.#copyButton) return;
-
     const isDisabled = this.hasAttribute("disabled");
     this.#copyButton.disabled = isDisabled;
     this.#copyButton.setAttribute("aria-disabled", isDisabled ? "true" : "false");

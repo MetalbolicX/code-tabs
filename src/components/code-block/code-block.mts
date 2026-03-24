@@ -35,6 +35,7 @@ export class CodeBlock extends HTMLElement {
           background:var(--tabs-bg-color);
           overflow:hidden;
         }
+
         .code-block{
           display:block;
           background:var(--tabs-bg-color);
@@ -60,12 +61,13 @@ export class CodeBlock extends HTMLElement {
           appearance:none;
           border:0;
           border-right:1px solid var(--tabs-border-color);
-          border-top:3px solid transparent;
+          border-top:2px solid transparent;
           background:transparent;
-          padding:18px 30px;
+          padding:10px 16px;
           color:var(--tabs-label-inactive);
-          font-size:40px;
-          line-height:1;
+          font-family: inherit;
+          font-size:14px;
+          line-height:1.5;
           cursor:pointer;
           transition:color 120ms ease;
         }
