@@ -1,6 +1,5 @@
 import { encodeHtml } from "@/utils/index.mjs";
 
-// Ensure Prism is available in your global scope or imported here.
 declare const Prism: { highlightAllUnder: (element: ShadowRoot | HTMLElement) => void };
 
 /**
@@ -10,9 +9,7 @@ export class CodeTab extends HTMLElement {
   static observedAttributes = ["disabled"];
 
   #copyButton: HTMLButtonElement | null = null;
-
   #codeToCopy = "";
-
   #copyFeedbackTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
@@ -28,15 +25,13 @@ export class CodeTab extends HTMLElement {
 
     const language = rawLanguage.replace("HubL", "jinja2").toLowerCase();
 
-    // Ensure whitespace formatting is stripped properly
-    const contentText = (this.textContent ?? "").replace(/^\s+/g, "");
+    // Use .trim() to remove both leading and trailing whitespace/newlines
+    const contentText = (this.textContent ?? "").trim();
     const code = isEscaped ? contentText : encodeHtml(contentText);
     this.#codeToCopy = contentText;
 
-    // Using createContextualFragment instead of innerHTML
     const templateHTML = /*html*/`
       <style>
-        /* fallback for Firefox and Safari not supporting import assertion */
         @import "{{ get_asset_url('../css/components/prism.css')}}";
         :host {
           display:block;
@@ -45,20 +40,16 @@ export class CodeTab extends HTMLElement {
 
         .code-snippet {
           position:relative;
-          /* CHANGED: Removed padding-bottom since the pre tag dictates the height */
         }
 
         .code-snippet__toolbar {
-          /* CHANGED: Added position: absolute so it sits exactly on the same line as the code */
           position:absolute;
-          /* CHANGED: Shifted upwards to 8px for precise vertical alignment with the text */
-          top:-0.25em;
-          right: 8px;
+          top:-0.75em;
+          right:10px;
           display:flex;
           align-items:center;
           justify-content:flex-end;
           z-index:2;
-          /* CHANGED: Removed background and padding so it floats cleanly */
         }
 
         .code-snippet__copy {
@@ -124,7 +115,6 @@ export class CodeTab extends HTMLElement {
         :host pre[class*="language-"] {
           background:rgb(26, 31, 37);
           color:rgb(224, 230, 236) !important;
-          /* CHANGED: Adjusted right padding (58px) to prevent code from rolling under the absolute button, aligned top/bottom to 16px */
           padding:16px 58px 16px 20px;
           border-radius:0;
           overflow:auto;
@@ -135,7 +125,6 @@ export class CodeTab extends HTMLElement {
           line-height:1.6;
         }
 
-        /* Ensure token colors (Prism) and raw code inherit a readable color */
         :host pre[class*="language-"] *, :host code[class*="language-"] * {
           color: inherit !important;
         }
@@ -160,11 +149,11 @@ export class CodeTab extends HTMLElement {
     this.shadowRoot?.replaceChildren();
     const fragment = document.createRange().createContextualFragment(templateHTML);
     this.shadowRoot?.appendChild(fragment);
+
     this.#copyButton = this.shadowRoot?.querySelector(".code-snippet__copy") ?? null;
     this.#copyButton?.addEventListener("click", this.#onCopyCode);
     this.#syncDisabledState();
 
-    // Tell Prism to syntax highlight the code block
     if (typeof Prism !== "undefined") {
       Prism.highlightAllUnder(this.shadowRoot!);
     }
@@ -172,7 +161,6 @@ export class CodeTab extends HTMLElement {
 
   public disconnectedCallback(): void {
     this.#copyButton?.removeEventListener("click", this.#onCopyCode);
-
     if (this.#copyFeedbackTimer !== null) {
       clearTimeout(this.#copyFeedbackTimer);
     }
@@ -187,7 +175,6 @@ export class CodeTab extends HTMLElement {
   #onCopyCode = async (): Promise<void> => {
     if (!this.#copyButton) return;
     if (this.hasAttribute("disabled")) return;
-
     try {
       await navigator.clipboard.writeText(this.#codeToCopy);
       this.#setCopyLabel("Copied");
@@ -198,7 +185,6 @@ export class CodeTab extends HTMLElement {
 
   #setCopyLabel(label: string): void {
     if (!this.#copyButton) return;
-
     this.#copyButton.setAttribute("data-tooltip", label);
 
     if (this.#copyFeedbackTimer !== null) {
@@ -213,7 +199,6 @@ export class CodeTab extends HTMLElement {
 
   #syncDisabledState(): void {
     if (!this.#copyButton) return;
-
     const isDisabled = this.hasAttribute("disabled");
     this.#copyButton.disabled = isDisabled;
     this.#copyButton.setAttribute("aria-disabled", isDisabled ? "true" : "false");
