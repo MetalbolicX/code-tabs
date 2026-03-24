@@ -19,68 +19,33 @@ const dedentCode = (code: string): string => {
 };
 
 /**
- * Strips a triple-backtick markdown fence wrapper from `content` if one is present.
- * The opening fence may carry an optional language hint (e.g. ` ```js `).
- * Returns the extracted inner code with trailing whitespace trimmed.
- * If no fence is detected the original `content` is returned unchanged.
+ * Extracts the raw code string from a `<code-tab>` element.
  *
- * @example
- * stripMarkdownFence("```js\nconsole.log(1)\n```") // → "console.log(1)"
- */
-const stripMarkdownFence = (content: string): string => {
-  const match = content.match(/^```[^\n]*\n([\s\S]*?)```\s*$/);
-  return match?.[1] !== undefined ? match[1].trimEnd() : content;
-};
-
-/**
- * Extracts the raw, display-ready code string from a `<code-tab>` element.
+ * **Single canonical authoring pattern — always use a `<template>` child:**
  *
- * Two authoring patterns are supported:
- *
- * **1. `<template>` wrapper — for HTML-containing code** (Vue SFC, Angular, plain HTML)
  * ```html
- * <code-tab data-label="Vue" data-language="vue">
+ * <code-tab data-label="TS" data-language="typescript">
  *   <template>
- *     <script setup>
- *       import { ref } from "vue";
- *       const count = ref(0);
- *     </script>
- *     <template>
- *       <button @click="count++">Count is: {{ count }}</button>
- *     </template>
+ *     const greet = (name: string) => `Hello, ${name}!`;
  *   </template>
  * </code-tab>
  * ```
- * The browser parses `<template>` content into an inert document fragment — HTML tags are
- * never executed. `innerHTML` on the template element reconstructs the full markup string.
  *
- * **2. Plain text / markdown fence — for everything else** (JS, TS, Python, CSS…)
- * ```html
- * <code-tab data-label="JS" data-language="javascript">
- *   ```js
- *   function greet(name) {
- *     return `Hello, ${name}!`;
- *   }
- *   ```
- * </code-tab>
- * ```
- * The backtick fence markers are stripped automatically; the language hint on the opening
- * fence is ignored (the language comes from `data-language`).
- * Plain text without fences also works — indentation caused by HTML nesting is removed via
- * the dedent step.
+ * The browser stores `<template>` content in an inert `DocumentFragment` — no scripts
+ * run, no HTML is rendered, and even raw markup (JSX, Vue SFC, Angular templates) is
+ * preserved as literal text via `innerHTML`. This makes `<template>` safe and correct
+ * for every language including HTML-like sources.
  *
- * @param element - The `<code-tab>` element from which to extract code.
- * @returns The raw code string ready for HTML-encoding and syntax highlighting.
+ * The extracted string is then dedented (to remove HTML-nesting indent) and trimmed
+ * before being HTML-encoded and passed to the syntax highlighter.
+ *
+ * @throws Never — returns an empty string if no `<template>` child is found.
+ * @param element - The `<code-tab>` host element.
+ * @returns The raw, dedented code string ready for HTML-encoding and syntax highlighting.
  */
 export const extractCodeContent = (element: HTMLElement): string => {
   const templateEl = element.querySelector<HTMLTemplateElement>("template");
+  if (!templateEl) return "";
 
-  if (templateEl) {
-    // Dedent first so that HTML-source indentation is removed, then trim surrounding blanks.
-    return dedentCode(templateEl.innerHTML).trim();
-  }
-
-  // For plain text: dedent to remove HTML-nesting indent, trim blank edges, then strip fences.
-  const dedented = dedentCode(element.textContent ?? "").trim();
-  return stripMarkdownFence(dedented);
+  return dedentCode(templateEl.innerHTML).trim();
 };

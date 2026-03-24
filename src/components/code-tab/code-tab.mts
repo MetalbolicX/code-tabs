@@ -20,18 +20,13 @@ export class CodeTab extends HTMLElement {
   connectedCallback(): void {
     const rawLanguage = this.getAttribute("data-language") ?? "";
     const lineNumbers = this.getAttribute("data-line-numbers") === "false" ? "no-line-numbers" : "line-numbers";
-    const isEscaped = this.getAttribute("data-escaped") === "true";
     const linesToHighlight = this.getAttribute("data-highlight") ?? "";
 
     const language = rawLanguage.replace("HubL", "jinja2").toLowerCase();
 
-    // Extract raw code — handles <template> wrappers (HTML-containing code) and
-    // plain text with optional markdown fence syntax (all other languages).
+    // Code must be wrapped in a <template> child — see extractCodeContent.
     const rawCode = extractCodeContent(this);
-    // Legacy: data-escaped="true" signals the content is already HTML-encoded.
-    // With the new authoring patterns (template wrapper / markdown fences) this
-    // attribute is no longer needed; raw code is always encoded below.
-    const code = isEscaped ? rawCode : encodeHtml(rawCode);
+    const code = encodeHtml(rawCode);
     this.#codeToCopy = rawCode;
 
     const templateHTML = /*html*/`

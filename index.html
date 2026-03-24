@@ -48,10 +48,11 @@
 
       <code-block id="docs-tabs" aligment="left">
         <!--
-          HTML-containing code (Vue, Angular, HTML, Svelte…):
-          wrap the code body in a <template> element so the browser
-          stores it in an inert document fragment — HTML tags are
-          never executed and the full markup string is preserved.
+          Single canonical authoring mode: always wrap the code body in a
+          <template> element. The browser stores <template> content in an
+          inert DocumentFragment — HTML tags are never executed, and the
+          full source (including JSX, Vue SFCs, HTML) is preserved as literal
+          text via innerHTML. This works for every language.
         -->
         <code-tab data-label="Vue" data-language="vue">
           <template>
@@ -72,19 +73,14 @@
           </template>
         </code-tab>
 
-        <!--
-          Non-HTML code (JS, TS, Python, CSS, Gleam…):
-          write directly — optionally wrap in triple-backtick fences.
-          Indentation caused by HTML nesting is removed automatically.
-        -->
         <code-tab data-label="Gleam" data-language="gleam">
-          ```gleam
-          import gleam/io
+          <template>
+            import gleam/io
 
-          pub fn main() {
-            io.println("Hello, Joe!")
-          }
-          ```
+            pub fn main() {
+              io.println("Hello, Joe!")
+            }
+          </template>
         </code-tab>
       </code-block>
 
