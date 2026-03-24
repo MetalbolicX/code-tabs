@@ -1,4 +1,4 @@
-import { encodeHtml } from "@/utils/index.mjs";
+import { encodeHtml, extractCodeContent } from "@/utils/index.mjs";
 
 declare const Prism: { highlightAllUnder: (element: ShadowRoot | HTMLElement) => void };
 
@@ -25,10 +25,14 @@ export class CodeTab extends HTMLElement {
 
     const language = rawLanguage.replace("HubL", "jinja2").toLowerCase();
 
-    // Use .trim() to remove both leading and trailing whitespace/newlines
-    const contentText = (this.textContent ?? "").trim();
-    const code = isEscaped ? contentText : encodeHtml(contentText);
-    this.#codeToCopy = contentText;
+    // Extract raw code — handles <template> wrappers (HTML-containing code) and
+    // plain text with optional markdown fence syntax (all other languages).
+    const rawCode = extractCodeContent(this);
+    // Legacy: data-escaped="true" signals the content is already HTML-encoded.
+    // With the new authoring patterns (template wrapper / markdown fences) this
+    // attribute is no longer needed; raw code is always encoded below.
+    const code = isEscaped ? rawCode : encodeHtml(rawCode);
+    this.#codeToCopy = rawCode;
 
     const templateHTML = /*html*/`
       <style>
