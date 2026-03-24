@@ -23,17 +23,28 @@ export class CodeBlock extends HTMLElement {
     const templateHTML = `
       <style>
         :host{
-          --activeColor: rgb(153, 153, 153);
-          --inactiveColor: rgb(45, 45, 45);
+          --tabs-border-color: rgb(81, 111, 132);
+          --tabs-bg-color: rgb(38, 52, 64);
+          --tabs-bg-active: rgb(38, 52, 64);
+          --tabs-label-active: rgb(230, 234, 238);
+          --tabs-label-inactive: rgb(108, 136, 153);
+          --tabs-accent: rgb(72, 199, 142);
+          display:block;
+          border:1px solid var(--tabs-border-color);
+          border-radius:4px;
+          background:var(--tabs-bg-color);
+          overflow:hidden;
         }
         .code-block{
           display:block;
+          background:var(--tabs-bg-color);
         }
         .code-block__tablist{
           display:flex;
           align-items:center;
           justify-content:flex-start;
           overflow:auto;
+          border-bottom:1px solid var(--tabs-border-color);
         }
         :host([aligment="center"]) .code-block__tablist{
           justify-content:center;
@@ -43,12 +54,16 @@ export class CodeBlock extends HTMLElement {
         }
         .code-block__tablist button{
           appearance:none;
-          border-width:0;
-          background:var(--activeColor);
-          padding:15px;
-          color:#fff;
-          border-right:1px solid var(--activeColor);
+          border:0;
+          border-right:1px solid var(--tabs-border-color);
+          border-top:3px solid transparent;
+          background:transparent;
+          padding:18px 30px;
+          color:var(--tabs-label-inactive);
+          font-size:40px;
+          line-height:1;
           cursor:pointer;
+          transition:color 120ms ease;
         }
         .code-block__tablist button:last-of-type{
           border-right:0;
@@ -58,7 +73,21 @@ export class CodeBlock extends HTMLElement {
           cursor:not-allowed;
         }
         .code-block__tablist button[aria-selected="true"]{
-          background:var(--inactiveColor);
+          border-top-color:var(--tabs-accent);
+          color:var(--tabs-label-active);
+          background:var(--tabs-bg-active);
+        }
+        .code-block__tablist button:hover:not([disabled]){
+          color:var(--tabs-label-active);
+        }
+        slot {
+          display:block;
+        }
+        ::slotted(code-tab){
+          display:block;
+        }
+        ::slotted(code-tab[hidden]){
+          display:none !important;
         }
       </style>
         <section class="code-block">
@@ -202,7 +231,9 @@ export class CodeBlock extends HTMLElement {
     }
 
     for (const [i, codeTab] of this.#codeTabs.entries()) {
-      codeTab.hidden = i !== this.#activeTabIndex;
+      const isSelected = i === this.#activeTabIndex;
+      codeTab.hidden = !isSelected;
+      codeTab.style.display = isSelected ? "block" : "none";
     }
   }
 
