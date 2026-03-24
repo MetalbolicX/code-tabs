@@ -7,6 +7,7 @@ declare const Prism: { highlightAllUnder: (element: ShadowRoot | HTMLElement) =>
  */
 export class CodeTab extends HTMLElement {
   static observedAttributes = ["disabled"];
+
   #copyButton: HTMLButtonElement | null = null;
   #codeToCopy = "";
   #copyFeedbackTimer: ReturnType<typeof setTimeout> | null = null;
@@ -33,7 +34,6 @@ export class CodeTab extends HTMLElement {
         :host {
           display:block;
           background:rgb(26, 31, 37);
-          color:rgb(224, 230, 236);
         }
 
         .code-snippet {
@@ -42,11 +42,12 @@ export class CodeTab extends HTMLElement {
         }
 
         .code-snippet__toolbar {
+          position:absolute;
+          top:12px;
+          right:12px;
           display:flex;
           align-items:center;
           justify-content:flex-end;
-          padding:10px 16px 0;
-          background:rgb(26, 31, 37);
           z-index:2;
         }
 
@@ -112,14 +113,25 @@ export class CodeTab extends HTMLElement {
 
         :host pre[class*="language-"] {
           background:rgb(26, 31, 37);
-          padding:20px 16px 22px;
+          color:rgb(224, 230, 236) !important;
+          padding:20px 64px 22px 24px;
           border-radius:0;
           overflow:auto;
           position:relative;
           z-index:0;
           font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-          font-size:14px;
+          font-size:16px;
           line-height:1.6;
+        }
+
+        :host pre[class*="language-"] *, :host code[class*="language-"] * {
+          color: inherit !important;
+        }
+
+        :host code[class*="language-"] {
+          color:inherit;
+          text-shadow:none;
+          white-space:pre;
         }
       </style>
       <div class="code-snippet">
@@ -136,6 +148,7 @@ export class CodeTab extends HTMLElement {
     this.shadowRoot?.replaceChildren();
     const fragment = document.createRange().createContextualFragment(templateHTML);
     this.shadowRoot?.appendChild(fragment);
+
     this.#copyButton = this.shadowRoot?.querySelector(".code-snippet__copy") ?? null;
     this.#copyButton?.addEventListener("click", this.#onCopyCode);
     this.#syncDisabledState();
