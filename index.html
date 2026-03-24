@@ -4,20 +4,90 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Code tabs web component</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: rgb(245, 247, 250);
+        color: rgb(20, 20, 20);
+      }
+
+      main {
+        max-width: 960px;
+        margin: 40px auto;
+        padding: 0 16px;
+      }
+
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 0 0 14px;
+      }
+
+      .controls button {
+        border: 1px solid rgb(190, 195, 200);
+        background: rgb(255, 255, 255);
+        color: rgb(25, 25, 25);
+        border-radius: 6px;
+        padding: 8px 12px;
+        cursor: pointer;
+      }
+    </style>
   </head>
   <body>
-    <code-block>
-      <code-tab data-label="Gleam" data-language="Gleam" data-escaped="true">
-        console.log("Hello, Gleam!");
-      </code-tab>
-      <code-tab
-        data-label="TypeScript"
-        data-language="TypeScript"
-        data-escaped="true"
-      >
-        console.log("Hello, TypeScript!");
-      </code-tab>
-    </code-block>
+    <main>
+      <div class="controls">
+        <button id="select-first" type="button">selectTab(0)</button>
+        <button id="select-second" type="button">selectTab(1)</button>
+        <button id="toggle-disabled" type="button">Toggle disabled</button>
+        <button id="set-left" type="button">aligment=left</button>
+        <button id="set-center" type="button">aligment=center</button>
+        <button id="set-right" type="button">aligment=right</button>
+      </div>
+
+      <code-block id="docs-tabs" aligment="left">
+        <code-tab data-label="Gleam" data-language="Gleam" data-escaped="true">
+          console.log("Hello, Gleam!");
+        </code-tab>
+        <code-tab data-label="TypeScript" data-language="TypeScript" data-escaped="true">
+          console.log("Hello, TypeScript!");
+        </code-tab>
+      </code-block>
+    </main>
+
     <script type="module" src="./src/index.mts" lang="ts"></script>
+    <script type="module">
+      /** @typedef {HTMLElement & { selectTab: (index: number) => void }} CodeBlockElement */
+
+      const codeBlock = document.querySelector("#docs-tabs");
+      if (!codeBlock) throw new Error("Code block not found");
+
+      const typedCodeBlock = /** @type {CodeBlockElement} */ (codeBlock);
+
+      document.querySelector("#select-first")?.addEventListener("click", () => {
+        typedCodeBlock.selectTab(0);
+      });
+
+      document.querySelector("#select-second")?.addEventListener("click", () => {
+        typedCodeBlock.selectTab(1);
+      });
+
+      document.querySelector("#toggle-disabled")?.addEventListener("click", () => {
+        typedCodeBlock.toggleAttribute("disabled");
+      });
+
+      document.querySelector("#set-left")?.addEventListener("click", () => {
+        typedCodeBlock.setAttribute("aligment", "left");
+      });
+
+      document.querySelector("#set-center")?.addEventListener("click", () => {
+        typedCodeBlock.setAttribute("aligment", "center");
+      });
+
+      document.querySelector("#set-right")?.addEventListener("click", () => {
+        typedCodeBlock.setAttribute("aligment", "right");
+      });
+    </script>
   </body>
 </html>
