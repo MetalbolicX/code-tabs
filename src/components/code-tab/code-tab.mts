@@ -8,7 +8,7 @@ declare const Prism: {
  * <code-tab> element for displaying individual language blocks.
  */
 export class CodeTab extends HTMLElement {
-  static observedAttributes = ["disabled"];
+  public static observedAttributes = ["disabled"];
 
   #copyButton: HTMLButtonElement | null = null;
   #codeToCopy = "";
@@ -19,7 +19,7 @@ export class CodeTab extends HTMLElement {
     this.attachShadow({ mode: "open" });
   }
 
-  connectedCallback(): void {
+  public connectedCallback(): void {
     const rawLanguage = this.getAttribute("data-language") ?? "";
     const lineNumbers =
       this.getAttribute("data-line-numbers") === "false"
@@ -158,14 +158,14 @@ export class CodeTab extends HTMLElement {
         }
       </style>
       <div class="code-snippet">
-          <div class="code-snippet__toolbar">
-            <button class="code-snippet__copy" type="button" aria-label="Copy to clipboard" aria-live="polite" data-tooltip="Copy to clipboard">
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                <path d="M16 1H6C4.9 1 4 1.9 4 3V17H6V3H16V1ZM19 5H10C8.9 5 8 5.9 8 7V21C8 22.1 8.9 23 10 23H19C20.1 23 21 22.1 21 21V7C21 5.9 20.1 5 19 5ZM19 21H10V7H19V21Z" />
-              </svg>
-            </button>
-          </div>
-          <pre class="${lineNumbers}" data-line="${linesToHighlight}"><code class="language-${language}">${code}</code></pre>
+        <div class="code-snippet__toolbar">
+          <button class="code-snippet__copy" type="button" aria-label="Copy to clipboard" aria-live="polite" data-tooltip="Copy to clipboard">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M16 1H6C4.9 1 4 1.9 4 3V17H6V3H16V1ZM19 5H10C8.9 5 8 5.9 8 7V21C8 22.1 8.9 23 10 23H19C20.1 23 21 22.1 21 21V7C21 5.9 20.1 5 19 5ZM19 21H10V7H19V21Z" />
+            </svg>
+          </button>
+        </div>
+        <pre class="${lineNumbers}" data-line="${linesToHighlight}"><code class="language-${language}">${code}</code></pre>
       </div>
     `;
     this.shadowRoot?.replaceChildren();
@@ -197,6 +197,16 @@ export class CodeTab extends HTMLElement {
     }
   }
 
+  /**
+   * Attempts to copy the component's code to the system clipboard and updates the copy button label.
+   * @description
+   * No-op if the internal copy button reference is missing or the host element has the "disabled" attribute.
+   * Uses the Clipboard API (navigator.clipboard.writeText). On success the copy label is set to "Copied";
+   * on failure the label is set to "Copy failed". Errors from the Clipboard API are caught and handled internally.
+   *
+   * @private
+   * @returns Promise<void> Resolves when the copy attempt and label update have completed.
+   */
   #onCopyCode = async (): Promise<void> => {
     if (!this.#copyButton) return;
     if (this.hasAttribute("disabled")) return;
@@ -208,6 +218,17 @@ export class CodeTab extends HTMLElement {
     }
   };
 
+  /**
+   * Update the copy button's tooltip to the provided label and schedule it to revert to the default.
+   * @description
+   * If the copy button element is not available, the method returns early. Any existing feedback
+   * timer is cleared before scheduling a new one to prevent multiple timers. After 1200ms the tooltip
+   * is reset to "Copy to clipboard".
+   *
+   * @param label - The temporary tooltip text to display on the copy button.
+   * @returns void
+   * @private
+   */
   #setCopyLabel(label: string): void {
     if (!this.#copyButton) return;
     this.#copyButton.setAttribute("data-tooltip", label);
@@ -222,6 +243,16 @@ export class CodeTab extends HTMLElement {
     }, 1200);
   }
 
+  /**
+   * Synchronizes the host element's disabled state with the internal copy button.
+   * @description
+   * If the copy button is not present, the method returns early. Otherwise it:
+   * - Sets the button's `disabled` property to match the presence of the host's `disabled` attribute.
+   * - Updates the button's `aria-disabled` attribute to "true" or "false" accordingly.
+   *
+   * @private
+   * @returns void
+   */
   #syncDisabledState(): void {
     if (!this.#copyButton) return;
     const isDisabled = this.hasAttribute("disabled");
