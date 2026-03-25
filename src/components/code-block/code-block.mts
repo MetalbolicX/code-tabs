@@ -100,9 +100,9 @@ export class CodeBlock extends HTMLElement {
           display:none !important;
         }
       </style>
-        <section class="code-block">
-          <div class="code-block__tablist" role="tablist" aria-label="Code Example" aria-orientation="horizontal"></div>
-          <slot></slot>
+      <section class="code-block">
+        <div class="code-block__tablist" role="tablist" aria-label="Code Example" aria-orientation="horizontal"></div>
+        <slot></slot>
       </section>
     `;
 
