@@ -1,7 +1,22 @@
 /**
- * Removes common leading whitespace from every line (dedent).
- * Only non-empty/non-whitespace lines are considered when computing the minimum indent level,
- * so blank separator lines do not force the indent to zero.
+ * Removes the common leading indentation from a multi-line string.
+ * @description
+ * The function computes the minimum leading whitespace (spaces/tabs) present
+ * among all non-blank lines and removes that amount of indentation from every line.
+ * Blank lines are ignored when determining the common indent.
+ *
+ * @param code - The input string potentially containing multiple lines.
+ * @returns The input string with the common leading indentation removed. If there
+ *          are no non-blank lines or the minimum indent is zero, the original string
+ *          is returned unchanged.
+ *
+ * @example
+ * // Returns "line1\n  line2\nline3"
+ * dedentCode("    line1\n      line2\n    line3");
+ *
+ * @remarks
+ * - Tabs and spaces are counted as-is; mixed indentation may produce unexpected results.
+ * - Trailing whitespace and line breaks are preserved except for the removed leading indent.
  */
 const dedentCode = (code: string): string => {
   const lines = code.split("\n");
@@ -18,30 +33,26 @@ const dedentCode = (code: string): string => {
   return lines.map(line => line.slice(minIndent)).join("\n");
 };
 
+
 /**
- * Extracts the raw code string from a `<code-tab>` element.
+ * Extracts and returns the dedented, trimmed HTML content of the first <template> child
+ * of the provided element.
  *
- * **Single canonical authoring pattern — always use a `<template>` child:**
+ * Searches the given element for a <template> element. If one is found, its innerHTML
+ * is passed to `dedentCode` and the result is trimmed before being returned. If no
+ * <template> is present, an empty string is returned.
  *
- * ```html
- * <code-tab data-label="TS" data-language="typescript">
- *   <template>
- *     const greet = (name: string) => `Hello, ${name}!`;
- *   </template>
- * </code-tab>
+ * @param element - The HTMLElement to search for a <template> element.
+ * @returns The dedented and trimmed HTML content of the template, or an empty string if none is found.
+ *
+ * @remarks
+ * - Uses innerHTML (preserves markup) rather than textContent.
+ * - This function does not mutate the DOM.
+ * @example
+ * ```ts
+ * // Given <div><template>  <p>Hello</p>  </template></div>
+ * extractCodeContent(document.querySelector("div")!); // "<p>Hello</p>"
  * ```
- *
- * The browser stores `<template>` content in an inert `DocumentFragment` — no scripts
- * run, no HTML is rendered, and even raw markup (JSX, Vue SFC, Angular templates) is
- * preserved as literal text via `innerHTML`. This makes `<template>` safe and correct
- * for every language including HTML-like sources.
- *
- * The extracted string is then dedented (to remove HTML-nesting indent) and trimmed
- * before being HTML-encoded and passed to the syntax highlighter.
- *
- * @throws Never — returns an empty string if no `<template>` child is found.
- * @param element - The `<code-tab>` host element.
- * @returns The raw, dedented code string ready for HTML-encoding and syntax highlighting.
  */
 export const extractCodeContent = (element: HTMLElement): string => {
   const templateEl = element.querySelector<HTMLTemplateElement>("template");
