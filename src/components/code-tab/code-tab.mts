@@ -36,7 +36,7 @@ export class CodeTab extends HTMLElement {
 
     const templateHTML = /*html*/ `
       <style>
-        @import "{{ get_asset_url('../css/components/prism.css')}}";
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/themes/prism-tomorrow.min.css" />
         :host {
           display:block;
           background:rgb(26, 31, 37);
@@ -147,9 +147,9 @@ export class CodeTab extends HTMLElement {
           line-height:1.6;
         }
 
-        :host pre[class*="language-"] *, :host code[class*="language-"] * {
+        /*:host pre[class*="language-"] *, :host code[class*="language-"] * {
           color: inherit !important;
-        }
+        }*/
 
         :host code[class*="language-"] {
           color:inherit;
