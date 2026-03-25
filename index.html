@@ -32,11 +32,13 @@
         border-radius: 6px;
         padding: 8px 12px;
         cursor: pointer;
-        transition: background 200ms ease, color 200ms ease;
+        transition:
+          background 200ms ease,
+          color 200ms ease;
       }
     </style>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/prism.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/plugins/autoloader/prism-autoloader.min.js"></script>
+    <!-- <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/plugins/autoloader/prism-autoloader.min.js"></script> -->
   </head>
   <body>
     <main>
@@ -78,20 +80,48 @@
 
         <code-tab data-label="Gleam" data-language="gleam">
           <template>
-            import gleam/io
-
-            pub fn main() {
-              io.println("Hello, Joe!")
-            }
+            import gleam/io pub fn main() { io.println("Hello, Joe!") }
           </template>
         </code-tab>
         <code-tab data-label="Python" data-language="python">
           <template>
-            def greet(name):
-                print(f"Hello, {name}!")
-
-            if __name__ == "__main__":
-                greet("Alice")
+            def greet(name): print(f"Hello, {name}!") if __name__ == "__main__":
+            greet("Alice")
+          </template>
+        </code-tab>
+        <code-tab data-label="HTML" data-language="html">
+          <template>
+            <!doctype html>
+            <html lang="en">
+              <head>
+                <meta charset="UTF-8" />
+                <meta
+                  name="viewport"
+                  content="width=device-width, initial-scale=1.0"
+                />
+                <title>Document</title>
+              </head>
+              <body>
+                <h1>Hello, World!</h1>
+              </body>
+            </html>
+          </template>
+        </code-tab>
+        <code-tab data-label="JavaScript" data-language="javascript">
+          <template>
+            function greet(name) {
+              console.log(`Hello, ${name}!`);
+            }
+            greet("Bob");
+          </template>
+        </code-tab>
+        <code-tab data-label="HTML" data-language="html">
+          <template>
+            <script type="text/javascript">
+              const greeting = (name = "World") => `Hello, ${name}!`;
+              console.log(greeting()); // Hello, World!
+              console.log(greeting("Eve")); // Hello, Eve!
+            </script>
           </template>
         </code-tab>
       </code-block>

@@ -1,8 +1,9 @@
+import Prism from "prismjs";
 import { encodeHtml, extractCodeContent } from "@/utils/index.mjs";
 
-declare const Prism: {
-  highlightAllUnder: (element: ShadowRoot | HTMLElement) => void;
-};
+// declare const Prism: {
+//   highlightAllUnder: (element: ShadowRoot | HTMLElement) => void;
+// };
 
 /**
  * <code-tab> element for displaying individual language blocks.
@@ -35,8 +36,8 @@ export class CodeTab extends HTMLElement {
     this.#codeToCopy = rawCode;
 
     const templateHTML = /*html*/ `
+      <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/themes/prism-tomorrow.min.css" />
       <style>
-        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/themes/prism-tomorrow.min.css" />
         :host {
           display:block;
           background:rgb(26, 31, 37);
