@@ -1,116 +1,104 @@
 # code-tabs
 
-<div align="center">
-  <img src="./images/logo.png" alt="code-tabs Logo" width="200" height="200" />
-</div>
+> A reusable web component for building copyable, tabbed code examples with Prism-inspired styling.
 
-> `code-tabs` small slogan.
+## Overview
 
-**Supported Versions:**
+`code-tabs` exports two custom elements (`<code-block>` + `<code-tab>`) that bundle accessibility, copy-to-clipboard, and line-number controls into a single, embeddable component. The `code-block` manages the tab list while each `code-tab` renders a single snippet, keeps the source text safe via a `<template>` child, and exposes lightweight tooling for line highlighting, language hints, and copy feedback.
 
-![Something](https://img.shields.io/badge/something->=1.5.5-blue)
+## Installation
 
+```
+npm install code-tabs
+```
+
+Alternative package managers:
+
+```
+pnpm install code-tabs
+# or
+npm install code-tabs && yarn add code-tabs
+```
+
+After installing, import and bundle it like any other ESM dependency:
+
+```javascript
+import { CodeBlock, CodeTab } from "code-tabs";
+
+// Bundlers automatically register the components, but you can guard:
+if (!window.customElements.get("code-block")) {
+  window.customElements.define("code-tab", CodeTab);
+  window.customElements.define("code-block", CodeBlock);
+}
+```
+
+The `code-tabs` entrypoint also calls `injectEditorStyles` to help HubSpot-style page editors render a readable placeholder when the component is dragged into a canvas.
+
+## CDN Usage
+
+You can drop `code-tabs` straight into any page by loading the bundled module from a CDN:
+
+```html
+<script type="module">
+  import "https://cdn.jsdelivr.net/npm/code-tabs@latest/dist/index.mjs";
+</script>
+```
+
+The module registers both custom elements on `window`, so no further scripting is needed beyond mounting `<code-block>` markup.
+
+## Usage
+
+```html
+<code-block alignment="center">
+  <code-tab data-label="JavaScript" data-language="javascript">
+    <template>
+      console.log("Multiline example");
+    </template>
+  </code-tab>
+  <code-tab data-label="HubL" data-language="HubL" data-line-numbers="false" data-highlight="1,3">
+    <template>
+      {% if user %}
+        Hello {{ user.first_name }}
+      {% endif %}
+    </template>
+  </code-tab>
+</code-block>
+```
+
+### `<code-block>` attributes
+
+- `alignment` (`left` | `center` | `right`): Controls how the tab buttons stack inside the tablist.
+- `disabled`: When present, locks the tabs and disables the inner copy button and keyboard navigation.
+- Each tab list button derives its label from the child `<code-tab>` `data-label` attribute.
+
+### `<code-tab>` attributes
+
+- `data-language`: Passed through to Prism classes (the string is lowercased and `HubL` becomes `jinja2`).
+- `data-line-numbers` (`true` | `false`, default is `true` internally and just drops the `line-numbers` class when set to `false`).
+- `data-highlight`: A comma-separated list of line numbers that Prism will highlight via the `data-line` attribute on `<pre>`.
+- `<template>`: Required child node containing the raw code; the component dedents, trims, and HTML-encodes the content before rendering.
+- Copy action: Each tab renders a toolbar button that copies the raw code to the clipboard and briefly shows success/failure feedback.
 
 ## Features
 
-1.
-2.
+1. Accessible tab handling (keyboard support, ARIA roles, focus management).
+2. Copy-to-clipboard button with tooltip feedback.
+3. Auto-dedents and HTML-encodes code from a `<template>` child for safe rendering.
+4. Light styling tokens (`--tabs-*`) let you override the tab chrome without touching the shadow DOM.
+5. Configuration via simple attributes (`alignment`, `disabled`, `data-line-numbers`, `data-highlight`).
 
-## 🚀 Quick Installation
+## Development
 
-### 1. Create a ReScript Application
-
-First, create a new ReScript application using one of the following commands:
-
-```sh
-npm create rescript-app@latest
+```
+npm run dev
+npm run build
+npm run lint
 ```
 
-> 📝**Note:** For more information on setting up a ReScript project, refer to the [official ReScript documentation](https://rescript-lang.org/docs/manual/latest/installation).
+## Limitations
 
-### 2. Install Dependencies
-
-Add the required dependencies to your project:
-
-```sh
-npm i vanjs-core code-tabs
-```
-
-### 3. Update Configuration `rescript.json` file
-
-In your `rescript.json` file, add the following dependency:
-
-```json
-{
-  "bs-dependencies": ["code-tabs"]
-}
-```
-
-## 🙌 Hello World Example
-
-Here's a simple example of how to use `code-tabs` to create a reactive UI component:
-
-1. Create a file named `Main.res` in your `src` folder.
-2. Add the following code to `Main.res`:
-
-```rescript
-@val @scope("document") @return(nullable)
-external getElementById: string => option<Dom.element> = "getElementById"
-
-let root = switch getElementById("root") {
-| Some(el) => el
-| None => Exn.raiseError("Root element not found")
-}
-
-let hello: unit => Dom.element = () => {
-  Van.Tag.make("div")
-  ->Van.Tags.addChild(Text("Hello, World!"))
-  ->Van.Tags.build
-}
-
-Van.add(root, [Dom(hello())])->ignore
-```
-
-## 🛠 Build and Run
-
-To build and run your ReScript application, see the [Compile and Run](https://metalbolicx.github.io/code-tabs/#/compile-run) section.
-
-## 📚 Documentation
-
-<div align="center">
-
-  [![view - Documentation](https://img.shields.io/badge/view-Documentation-blue?style=for-the-badge)](https://metalbolicx.github.io/code-tabs/#/api-reference)
-
-</div>
-
-## ✍ Do you want to learn more?
-
-1.
-2.
-
-## Contributing
-
-Contributions are welcome! Please feel free to submit a Pull Request.
-
-## Technologies used
-
-<table>
-  <tr>
-    <td align="center">
-      <a href="https://vanjs.org/" target="_blank">
-        <img src="./images/vanjs-logo.png" alt="VanJS" width="42" height="42" /><br/>
-        <b>VanJS</b><br/>
-      </a>
-    </td>
-    <td align="center">
-      <a href="https://rescript-lang.org/" target="_blank">
-        <img src="./images/rescript-logo.png" alt="ReScript" width="42" height="42" /><br/>
-        <b>ReScript</b><br/>
-      </a>
-    </td>
-  </tr>
-</table>
+- **Syntax highlighting is currently broken** because the Prism JavaScript runtime is not bundled or loaded automatically; the component only injects the Tomorrow theme CSS, so every snippet renders unstyled until you load `https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/prism.min.js` yourself.
 
 ## License
 
-Released under [MIT](/LICENSE) by [@MetalbolicX](https://github.com/MetalbolicX).
+MIT (see [LICENSE](LICENSE)).
