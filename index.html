@@ -23,15 +23,16 @@
         flex-wrap: wrap;
         gap: 8px;
         margin: 0 0 14px;
+      }
 
-        button {
-          border: 1px solid rgb(190, 195, 200);
-          background: rgb(255, 255, 255);
-          color: rgb(25, 25, 25);
-          border-radius: 6px;
-          padding: 8px 12px;
-          cursor: pointer;
-        }
+      .controls button {
+        border: 1px solid rgb(190, 195, 200);
+        background: rgb(255, 255, 255);
+        color: rgb(25, 25, 25);
+        border-radius: 6px;
+        padding: 8px 12px;
+        cursor: pointer;
+        transition: background 200ms ease, color 200ms ease;
       }
     </style>
   </head>
@@ -41,12 +42,12 @@
         <button id="select-first" type="button">selectTab(0)</button>
         <button id="select-second" type="button">selectTab(1)</button>
         <button id="toggle-disabled" type="button">Toggle disabled</button>
-        <button id="set-left" type="button">aligment=left</button>
-        <button id="set-center" type="button">aligment=center</button>
-        <button id="set-right" type="button">aligment=right</button>
+        <button id="set-left" type="button">alignment=left</button>
+        <button id="set-center" type="button">alignment=center</button>
+        <button id="set-right" type="button">alignment=right</button>
       </div>
 
-      <code-block id="docs-tabs" aligment="left">
+      <code-block id="docs-tabs" alignment="left">
         <!--
           Single canonical authoring mode: always wrap the code body in a
           <template> element. The browser stores <template> content in an
@@ -83,6 +84,7 @@
           </template>
         </code-tab>
       </code-block>
+    </main>
 
     <script type="module" src="./src/index.mts" lang="ts"></script>
     <script type="module">
@@ -110,15 +112,15 @@
         });
 
       document.querySelector("#set-left")?.addEventListener("click", () => {
-        typedCodeBlock.setAttribute("aligment", "left");
+        typedCodeBlock.setAttribute("alignment", "left");
       });
 
       document.querySelector("#set-center")?.addEventListener("click", () => {
-        typedCodeBlock.setAttribute("aligment", "center");
+        typedCodeBlock.setAttribute("alignment", "center");
       });
 
       document.querySelector("#set-right")?.addEventListener("click", () => {
-        typedCodeBlock.setAttribute("aligment", "right");
+        typedCodeBlock.setAttribute("alignment", "right");
       });
     </script>
   </body>

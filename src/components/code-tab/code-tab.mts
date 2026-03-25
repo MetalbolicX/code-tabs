@@ -1,6 +1,8 @@
 import { encodeHtml, extractCodeContent } from "@/utils/index.mjs";
 
-declare const Prism: { highlightAllUnder: (element: ShadowRoot | HTMLElement) => void };
+declare const Prism: {
+  highlightAllUnder: (element: ShadowRoot | HTMLElement) => void;
+};
 
 /**
  * <code-tab> element for displaying individual language blocks.
@@ -19,7 +21,10 @@ export class CodeTab extends HTMLElement {
 
   connectedCallback(): void {
     const rawLanguage = this.getAttribute("data-language") ?? "";
-    const lineNumbers = this.getAttribute("data-line-numbers") === "false" ? "no-line-numbers" : "line-numbers";
+    const lineNumbers =
+      this.getAttribute("data-line-numbers") === "false"
+        ? "no-line-numbers"
+        : "line-numbers";
     const linesToHighlight = this.getAttribute("data-highlight") ?? "";
 
     const language = rawLanguage.replace("HubL", "jinja2").toLowerCase();
@@ -29,7 +34,7 @@ export class CodeTab extends HTMLElement {
     const code = encodeHtml(rawCode);
     this.#codeToCopy = rawCode;
 
-    const templateHTML = /*html*/`
+    const templateHTML = /*html*/ `
       <style>
         @import "{{ get_asset_url('../css/components/prism.css')}}";
         :host {
@@ -64,6 +69,7 @@ export class CodeTab extends HTMLElement {
           align-items:center;
           justify-content:center;
           cursor:pointer;
+          transition:color 200ms ease, background 200ms ease, transform 200ms ease;
         }
 
         .code-snippet__copy::after {
@@ -97,14 +103,31 @@ export class CodeTab extends HTMLElement {
           fill:currentColor;
         }
 
+        .code-snippet__copy:hover:not([disabled]),
+        .code-snippet__copy:focus-visible:not([disabled]) {
+          background:rgb(54, 62, 74);
+          transform:translateY(-1px);
+        }
+
         .code-snippet__copy:focus-visible {
           outline:2px solid rgb(120, 184, 255);
-          outline-offset:1px;
+          outline-offset:2px;
+        }
+
+        .code-snippet__copy:active:not([disabled]) {
+          transform:translateY(0);
         }
 
         .code-snippet__copy[disabled] {
           opacity:0.6;
           cursor:not-allowed;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .code-snippet__copy:hover:not([disabled]),
+          .code-snippet__copy:focus-visible:not([disabled]) {
+            transform:none;
+          }
         }
 
         :host code[class*="language-"], :host pre[class*="language-"] {
@@ -146,10 +169,13 @@ export class CodeTab extends HTMLElement {
       </div>
     `;
     this.shadowRoot?.replaceChildren();
-    const fragment = document.createRange().createContextualFragment(templateHTML);
+    const fragment = document
+      .createRange()
+      .createContextualFragment(templateHTML);
     this.shadowRoot?.appendChild(fragment);
 
-    this.#copyButton = this.shadowRoot?.querySelector(".code-snippet__copy") ?? null;
+    this.#copyButton =
+      this.shadowRoot?.querySelector(".code-snippet__copy") ?? null;
     this.#copyButton?.addEventListener("click", this.#onCopyCode);
     this.#syncDisabledState();
 
@@ -200,6 +226,9 @@ export class CodeTab extends HTMLElement {
     if (!this.#copyButton) return;
     const isDisabled = this.hasAttribute("disabled");
     this.#copyButton.disabled = isDisabled;
-    this.#copyButton.setAttribute("aria-disabled", isDisabled ? "true" : "false");
+    this.#copyButton.setAttribute(
+      "aria-disabled",
+      isDisabled ? "true" : "false",
+    );
   }
 }

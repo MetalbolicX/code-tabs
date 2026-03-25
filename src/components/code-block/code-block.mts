@@ -2,7 +2,7 @@
  * <code-block> custom element - The container where <code-tab> elements reside.
  */
 export class CodeBlock extends HTMLElement {
-  static observedAttributes = ["disabled", "aligment", "alignment"];
+  static observedAttributes = ["disabled", "alignment"];
 
   #activeTabIndex = 0;
 
@@ -20,7 +20,7 @@ export class CodeBlock extends HTMLElement {
   connectedCallback(): void {
     if (!this.shadowRoot) return;
 
-    const templateHTML = /*html*/`
+    const templateHTML = /*html*/ `
       <style>
         :host{
           --tabs-border-color: rgb(81, 111, 132);
@@ -49,11 +49,11 @@ export class CodeBlock extends HTMLElement {
           border-bottom:1px solid var(--tabs-border-color);
         }
 
-        :host([aligment="center"]) .code-block__tablist{
+        :host([alignment="center"]) .code-block__tablist{
           justify-content:center;
         }
 
-        :host([aligment="right"]) .code-block__tablist{
+        :host([alignment="right"]) .code-block__tablist{
           justify-content:flex-end;
         }
 
@@ -110,10 +110,14 @@ export class CodeBlock extends HTMLElement {
     `;
 
     this.shadowRoot.textContent = "";
-    const fragment = document.createRange().createContextualFragment(templateHTML);
+    const fragment = document
+      .createRange()
+      .createContextualFragment(templateHTML);
     this.shadowRoot.appendChild(fragment);
 
-    const tabList = this.shadowRoot.querySelector(".code-block__tablist") as HTMLDivElement | null;
+    const tabList = this.shadowRoot.querySelector(
+      ".code-block__tablist",
+    ) as HTMLDivElement | null;
     this.#codeTabs = Array.from(this.querySelectorAll("code-tab"));
     this.#tabButtons = [];
     this.#tabList = tabList;
@@ -155,18 +159,13 @@ export class CodeBlock extends HTMLElement {
 
   attributeChangedCallback(name: string): void {
     if (name === "alignment") {
-      const alignmentValue = this.getAttribute("alignment") ?? "left";
-      this.setAttribute("aligment", alignmentValue);
+      this.#renderTabState();
       return;
     }
 
     if (name === "disabled") {
       this.#syncDisabledState();
       return;
-    }
-
-    if (name === "aligment") {
-      this.#renderTabState();
     }
   }
 
@@ -197,7 +196,14 @@ export class CodeBlock extends HTMLElement {
 
     const key = event.key;
     const totalTabs = this.#tabButtons.length;
-    const shouldHandle = ["ArrowRight", "ArrowLeft", "Home", "End", "Enter", " "].includes(key);
+    const shouldHandle = [
+      "ArrowRight",
+      "ArrowLeft",
+      "Home",
+      "End",
+      "Enter",
+      " ",
+    ].includes(key);
     if (!shouldHandle) return;
 
     event.preventDefault();
