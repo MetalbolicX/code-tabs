@@ -2,14 +2,11 @@
  * <code-block> custom element - The container where <code-tab> elements reside.
  */
 export class CodeBlock extends HTMLElement {
-  static observedAttributes = ["disabled", "alignment"];
+  public static observedAttributes = ["disabled", "alignment"];
 
   #activeTabIndex = 0;
-
   #codeTabs: HTMLElement[] = [];
-
   #tabButtons: HTMLButtonElement[] = [];
-
   #tabList: HTMLDivElement | null = null;
 
   constructor() {
@@ -17,7 +14,7 @@ export class CodeBlock extends HTMLElement {
     this.attachShadow({ mode: "open" });
   }
 
-  connectedCallback(): void {
+  public connectedCallback(): void {
     if (!this.shadowRoot) return;
 
     const templateHTML = /*html*/ `
@@ -149,7 +146,7 @@ export class CodeBlock extends HTMLElement {
     this.#renderTabState();
   }
 
-  disconnectedCallback(): void {
+  public disconnectedCallback(): void {
     this.#tabList?.removeEventListener("keydown", this.#onTabListKeyDown);
 
     for (const tabButton of this.#tabButtons) {
@@ -157,7 +154,7 @@ export class CodeBlock extends HTMLElement {
     }
   }
 
-  attributeChangedCallback(name: string): void {
+  public attributeChangedCallback(name: string): void {
     if (name === "alignment") {
       this.#renderTabState();
       return;
@@ -170,9 +167,19 @@ export class CodeBlock extends HTMLElement {
   }
 
   /**
-   * Selects a tab by a zero-based index.
+   * Selects the tab at the specified index and updates the rendered tab state.
+   * @description
+   * This method validates the provided index and performs no action if:
+   * - the index is not an integer,
+   * - the host element has the "disabled" attribute,
+   * - the index is out of range (less than 0 or greater than or equal to the number of tabs).
+   *
+   * When the index is valid, the component's active tab index is updated and the tab UI is re-rendered.
+   *
+   * @param index - The zero-based index of the tab to activate. Must be an integer in the range [0, this.#codeTabs.length).
+   * @returns void
    */
-  selectTab(index: number): void {
+  public selectTab(index: number): void {
     if (!Number.isInteger(index)) return;
     if (this.hasAttribute("disabled")) return;
     if (index < 0 || index >= this.#codeTabs.length) return;
@@ -181,6 +188,17 @@ export class CodeBlock extends HTMLElement {
     this.#renderTabState();
   }
 
+  /**
+   * Handles click events on tab buttons.
+   * @description
+   * Retrieves the clicked button's "data-index" attribute, parses it as a base-10 integer,
+   * and delegates to `#selectTabAndFocus` to activate and focus the tab with that index.
+   * If the "data-index" attribute is not present the handler is a no-op.
+   *
+   * @param event - The click event dispatched by the tab button.
+   * @private
+   * @returns void
+   */
   #onTabButtonClick = (event: Event): void => {
     const currentTarget = event.currentTarget as HTMLButtonElement | null;
     const rawIndex = currentTarget?.getAttribute("data-index");
@@ -190,6 +208,23 @@ export class CodeBlock extends HTMLElement {
     this.#selectTabAndFocus(index);
   };
 
+  /**
+   * Handle keyboard interactions for the tab list.
+   * @description
+   * Behaviour:
+   * - No-op if the host element has the "disabled" attribute or there are no tab buttons.
+   * - Responds to: ArrowRight, ArrowLeft, Home, End, Enter, and Space.
+   * - ArrowRight: move to the next tab (wraps to the first).
+   * - ArrowLeft: move to the previous tab (wraps to the last).
+   * - Home: select and focus the first tab.
+   * - End: select and focus the last tab.
+   * - Enter or Space: activate/select the currently focused tab.
+   * - Prevents the default action for handled keys and delegates selection/focus to #selectTabAndFocus(index).
+   *
+   * @private
+   * @param event - The keyboard event from the tab list.
+   * @returns void
+   */
   #onTabListKeyDown = (event: KeyboardEvent): void => {
     if (this.hasAttribute("disabled")) return;
     if (this.#tabButtons.length === 0) return;
@@ -235,11 +270,47 @@ export class CodeBlock extends HTMLElement {
     }
   };
 
+  /**
+   * Selects the tab at the given index and moves focus to its associated tab button.
+   * @description
+   * Delegates selection to `selectTab(index)` and attempts to focus the corresponding
+   * element from the internal `#tabButtons` collection. If no button exists at the
+   * provided index, the focus step is skipped.
+   *
+   * @param index - Zero-based index of the tab to select and focus.
+   * @returns void
+   * @private
+   */
   #selectTabAndFocus(index: number): void {
     this.selectTab(index);
     this.#tabButtons.at(index)?.focus();
   }
 
+  /**
+   * Updates the visual and accessibility state of the tab buttons and their associated code panels
+   * to reflect the currently active tab index.
+   * @description
+   * Behavior:
+   * - No-op if there are no tab buttons.
+   * - For each tab button, sets:
+   *   - aria-selected to "true" for the active button and "false" for others.
+   *   - tabindex to "0" for the active button and "-1" for others.
+   * - For each code panel, toggles visibility:
+   *   - hidden attribute true and display: none for inactive panels.
+   *   - hidden attribute false and display: block for the active panel.
+   *
+   * Side effects:
+   * - Mutates DOM attributes and inline styles on elements referenced by `#tabButtons` and `#codeTabs`.
+   * - May trigger layout/reflow due to style changes.
+   *
+   * Dependencies:
+   * - Relies on `#tabButtons`, `#codeTabs`, and `#activeTabIndex` being kept in sync.
+   *
+   * Complexity: O(n) where n is the greater of the number of tab buttons and code panels.
+   *
+   * @private
+   * @returns void
+   */
   #renderTabState(): void {
     if (this.#tabButtons.length === 0) return;
 
@@ -256,6 +327,18 @@ export class CodeBlock extends HTMLElement {
     }
   }
 
+  /**
+   * Synchronizes the host element's "disabled" state with child tab controls.
+   * @description
+   * Reads whether the host has a "disabled" attribute and applies that boolean to:
+   * - this.#tabButtons: sets the .disabled property and updates the "aria-disabled" attribute.
+   * - this.#codeTabs: toggles the "disabled" attribute and updates the "aria-disabled" attribute.
+   *
+   * This method mutates DOM properties/attributes and has no return value.
+   *
+   * @private
+   * @returns void
+   */
   #syncDisabledState(): void {
     const isDisabled = this.hasAttribute("disabled");
 
