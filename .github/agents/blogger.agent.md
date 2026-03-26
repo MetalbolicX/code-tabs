@@ -2,7 +2,7 @@
 name: 'Blogger'
 description: 'Refine raw markdown into professional blog posts with optimized structure, grammar, and engagement.'
 tools: ['search/codebase', 'edit/editFiles', 'web/fetch', 'search']
-model: 'GTP-5 mini'
+model: 'GPT-5 mini'
 ---
 
 # Blogging Mode: Core Instructions

@@ -155,14 +155,14 @@ Always `forwards` — so the final state is preserved.
 
 ## Common patterns
 
-See [common-css-svg-patterns.md](./references/common-css-svg-patterns.md) for ready-to-use snippets for common animation types: appearance, slide-in, rise-in, clip-path reveals, pulse, and stacking.
+See [common-css-svg-patterns.md](references/common-css-svg-patterns.md) for ready-to-use snippets for common animation types: appearance, slide-in, rise-in, clip-path reveals, pulse, and stacking.
 
 ## Output structure
 
 Always produce two files:
 
-1. `index.html` — the SVG with necessary `id`s and wrappers, plus a container for the animation. See the [index.html template](./assets/index.html) for the structure and necessary attributes to make it work with CSS animations.
-2. `styles.css` — the CSS with `@property`, static selectors, and `@keyframes` telling the story. See the [styles.css template](./assets/styles.css) for the structure and necessary properties.
+1. `index.html` — the SVG with necessary `id`s and wrappers, plus a container for the animation. See the [index.html template](assets/index.html) for the structure and necessary attributes to make it work with CSS animations.
+2. `styles.css` — the CSS with `@property`, static selectors, and `@keyframes` telling the story. See the [styles.css template](assets/styles.css) for the structure and necessary properties.
 
 ## Golden rules
 

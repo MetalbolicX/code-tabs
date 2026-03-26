@@ -32,7 +32,7 @@ Gather:
 
 ## Step 2: Write the README
 
-Use similar structures like the [example 1](./references/README-example-1.md) and [example 2](./references/README-example-2.md). Only include sections that are relevant. Do not add empty sections.
+Use similar structures like the [example 1](references/README-example-1.md) and [example 2](references/README-example-2.md). Only include sections that are relevant. Do not add empty sections.
 
 **Important** always respond the next questions. The information comes from the project context you gathered in Step 1, so be sure to research the codebase before asking:
 1.What resolves the project? What problem does it solve?

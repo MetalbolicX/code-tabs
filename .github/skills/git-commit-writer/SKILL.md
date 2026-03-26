@@ -22,7 +22,7 @@ Allowed types: feat, fix, docs, style, refactor, test, chore, perf, ci, build
 
 ## Available Scripts
 
-- **get-git-diff.sh**: Retrieves the staged changes in the repository and outputs a diff summary. Path: `./.github/skills/git-commit-writer/scripts/get-git-diff.sh`.
+- [**get-git-diff.sh**](/.github/skills/git-commit-writer/scripts/get-git-diff.sh): Retrieves the staged changes in the repository and outputs a diff summary.
 
 ## Instructions
 
