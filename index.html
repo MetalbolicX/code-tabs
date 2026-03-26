@@ -37,8 +37,8 @@
           color 200ms ease;
       }
     </style>
-    <!-- <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/prism.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/plugins/autoloader/prism-autoloader.min.js"></script> -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/plugins/autoloader/prism-autoloader.min.js"></script>
   </head>
   <body>
     <main>
@@ -59,7 +59,7 @@
           full source (including JSX, Vue SFCs, HTML) is preserved as literal
           text via innerHTML. This works for every language.
         -->
-        <code-tab data-label="Vue" data-language="vue">
+        <code-tab data-label="Vue" data-language="html">
           <template>
             <script setup>
               import { ref } from "vue";
@@ -85,8 +85,11 @@
         </code-tab>
         <code-tab data-label="Python" data-language="python">
           <template>
-            def greet(name): print(f"Hello, {name}!") if __name__ == "__main__":
-            greet("Alice")
+            def greet(name):
+              print(f"Hello, {name}!")
+
+            if __name__ == "__main__":
+              greet("Alice")
           </template>
         </code-tab>
         <code-tab data-label="HTML" data-language="html">
@@ -122,6 +125,12 @@
               console.log(greeting()); // Hello, World!
               console.log(greeting("Eve")); // Hello, Eve!
             </script>
+          </template>
+        </code-tab>
+        <code-tab data-label="Bash" data-language="bash">
+          <template>
+            #!/usr/bin/env bash
+            echo "Hello, World!"
           </template>
         </code-tab>
       </code-block>
