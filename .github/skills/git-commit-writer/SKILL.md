@@ -20,15 +20,11 @@ type(scope): short description
 
 Allowed types: feat, fix, docs, style, refactor, test, chore, perf, ci, build
 
-## Available Scripts
-
-- [**get-git-diff.sh**](/.github/skills/git-commit-writer/scripts/get-git-diff.sh): Retrieves the staged changes in the repository and outputs a diff summary.
-
 ## Instructions
 
 ### Step 1: Get the diff
 
-Execute automatically the script `get-git-diff.sh`. Read the output carefully. If the output states "No changes found" or "Not a git repository", halt the process and inform the user.
+Execute automatically the script [get-git-diff](/.github/skills/git-commit-writer/scripts/get-git-diff.sh). Read the output carefully. If the output states "No changes found" or "Not a git repository", halt the process and inform the user.
 
 ### Step 2: Analyze the changes
 
