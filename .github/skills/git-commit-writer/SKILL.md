@@ -18,13 +18,20 @@ type(scope): short description
 [optional footer]
 ```
 
-Allowed types: feat, fix, docs, style, refactor, test, chore, perf, ci, build
+Allowed types: feat, fix, docs, style, refactor, test, chore, perf, ci, build. For further details on types and formatting, see the [Conventional Commits Specification](references/git-conventions.md).
 
 ## Instructions
 
 ### Step 1: Get the diff
 
-Execute automatically the script [get-git-diff](/.github/skills/git-commit-writer/scripts/get-git-diff.sh). Read the output carefully. If the output states "No changes found" or "Not a git repository", halt the process and inform the user.
+Execute automatically the script [get-git-diff](scripts/get-git-diff.sh) using the following command:
+
+```sh
+bash ./.github/skills/git-commit-writer/scripts/get-git-diff.sh
+```
+
+
+Read the output carefully. If the output states "No changes found" or "Not a git repository", halt the process and inform the user.
 
 ### Step 2: Analyze the changes
 
@@ -89,7 +96,3 @@ fix(api): handle null response from payment provider
 ```text
 docs(readme): update local setup instructions for Node 22
 ```
-
-## References
-
-- [Conventional Commits Specification](./references/git-conventions.md)
