@@ -52,5 +52,8 @@
       "types": "./dist/index.d.cts",
       "default": "./dist/index.cjs"
     }
+  },
+  "dependencies": {
+    "prismjs": "^1.30.0"
   }
 }

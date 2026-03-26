@@ -1,9 +1,13 @@
-// import Prism from "prismjs";
-import { encodeHtml, extractCodeContent } from "@/utils/index.mjs";
+import Prism from "prismjs";
+import {
+  encodeHtml,
+  ensurePrismLanguage,
+  extractCodeContent,
+} from "@/utils/index.mjs";
 
-declare const Prism: {
-  highlightAllUnder: (element: ShadowRoot | HTMLElement) => void;
-};
+// declare const Prism: {
+//   highlightAllUnder: (element: ShadowRoot | HTMLElement) => void;
+// };
 
 /**
  * <code-tab> element for displaying individual language blocks.
@@ -166,7 +170,7 @@ export class CodeTab extends HTMLElement {
             </svg>
           </button>
         </div>
-        <pre class="${lineNumbers}" data-line="${linesToHighlight}"><code class="language-${language}">${code}</code></pre>
+        <pre class="${lineNumbers}" data-line="${linesToHighlight}"><code class="language-none" data-prism-language="${language}">${code}</code></pre>
       </div>
     `;
     this.shadowRoot?.replaceChildren();
@@ -180,9 +184,7 @@ export class CodeTab extends HTMLElement {
     this.#copyButton?.addEventListener("click", this.#onCopyCode);
     this.#syncDisabledState();
 
-    if (typeof Prism !== "undefined") {
-      Prism.highlightAllUnder(this.shadowRoot!);
-    }
+    void this.#applyPrismHighlighting();
   }
 
   public disconnectedCallback(): void {
@@ -196,6 +198,33 @@ export class CodeTab extends HTMLElement {
     if (name === "disabled") {
       this.#syncDisabledState();
     }
+  }
+
+  /**
+   * Loads the Prism grammar requested via `data-language` and applies syntax highlighting.
+   * Falls back to plain text (`language-none`) when Prism has no component for the language.
+   */
+  async #applyPrismHighlighting(): Promise<void> {
+    const shadowRoot = this.shadowRoot;
+    if (!shadowRoot) return;
+
+    const codeElement = shadowRoot.querySelector<HTMLElement>("code[data-prism-language]");
+    if (!codeElement) return;
+
+    const prismLanguage = codeElement.getAttribute("data-prism-language") ?? "none";
+    const prismLoadResult = await ensurePrismLanguage(prismLanguage);
+
+    if (!this.isConnected) return;
+
+    if (prismLoadResult === "loaded") {
+      codeElement.className = `language-${prismLanguage}`;
+      this.setAttribute("data-prism-supported", "true");
+    } else {
+      codeElement.className = "language-none";
+      this.setAttribute("data-prism-supported", "false");
+    }
+
+    Prism.highlightAllUnder(shadowRoot);
   }
 
   /**
