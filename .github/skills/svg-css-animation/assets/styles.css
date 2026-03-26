@@ -18,6 +18,7 @@ body {
   inherits: true;
   initial-value: translateY(16px);
 }
+
 @property --var-opacity {
   syntax: "<number>";
   inherits: true;
@@ -28,6 +29,7 @@ body {
 .animation-container {
   animation: story 2s forwards ease-out;
 }
+
 #wrapper {
   transform-box: fill-box;
   transform-origin: center center;

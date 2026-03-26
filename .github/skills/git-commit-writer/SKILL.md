@@ -24,11 +24,8 @@ Allowed types: feat, fix, docs, style, refactor, test, chore, perf, ci, build
 
 ### Step 1: Get the diff
 
-Execute the following command to get the repository's staged changes:
+Execute automatically the script that retrieves the repository's staged changes from the `.github/skills/git-commit-writer/scripts/get-git-diff.sh`. This will provide the necessary context about what has changed in the codebase.
 
-```sh
-./.github/skills/git-commit-writer/scripts/get-git-diff.sh
-```
 
 Read the output carefully. If the output states "No changes found" or "Not a git repository", halt the process and inform the user.
 
