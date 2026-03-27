@@ -20,18 +20,15 @@ type(scope): short description
 
 Allowed types: feat, fix, docs, style, refactor, test, chore, perf, ci, build. For further details on types and formatting, see the [Conventional Commits Specification](references/git-conventions.md).
 
+## Available Scripts
+
+- [get-git-diff.sh](scripts/get-git-diff.sh): A script to retrieve the current staged git diff for analysis. This is the primary tool for understanding what changes are being committed.
+
 ## Instructions
 
 ### Step 1: Get the diff
 
-Execute automatically the script [get-git-diff](scripts/get-git-diff.sh) using the following command:
-
-```sh
-bash ./.github/skills/git-commit-writer/scripts/get-git-diff.sh
-```
-
-
-Read the output carefully. If the output states "No changes found" or "Not a git repository", halt the process and inform the user.
+Run `scripts/get-git-diff.sh`. Read the output carefully. If the output states "No changes found" or "Not a git repository", halt the process and inform the user.
 
 ### Step 2: Analyze the changes
 
