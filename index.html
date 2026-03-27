@@ -50,13 +50,6 @@
       </div>
 
       <code-block id="docs-tabs" alignment="left">
-        <!--
-          Single canonical authoring mode: always wrap the code body in a
-          <template> element. The browser stores <template> content in an
-          inert DocumentFragment — HTML tags are never executed, and the
-          full source (including JSX, Vue SFCs, HTML) is preserved as literal
-          text via innerHTML. This works for every language.
-        -->
         <code-tab data-label="Vue" data-language="html">
           <template>
             <script setup>
@@ -83,11 +76,8 @@
         </code-tab>
         <code-tab data-label="Python" data-language="python">
           <template>
-            def greet(name):
-              print(f"Hello, {name}!")
-
-            if __name__ == "__main__":
-              greet("Alice")
+            def greet(name): print(f"Hello, {name}!") if __name__ == "__main__":
+            greet("Alice")
           </template>
         </code-tab>
         <code-tab data-label="HTML" data-language="html">
@@ -110,9 +100,7 @@
         </code-tab>
         <code-tab data-label="JavaScript" data-language="javascript">
           <template>
-            function greet(name) {
-              console.log(`Hello, ${name}!`);
-            }
+            function greet(name) { console.log(`Hello, ${name}!`); }
             greet("Bob");
           </template>
         </code-tab>
@@ -126,10 +114,7 @@
           </template>
         </code-tab>
         <code-tab data-label="Bash" data-language="bash">
-          <template>
-            #!/usr/bin/env bash
-            echo "Hello, World!"
-          </template>
+          <template> #!/usr/bin/env bash echo "Hello, World!" </template>
         </code-tab>
       </code-block>
     </main>
