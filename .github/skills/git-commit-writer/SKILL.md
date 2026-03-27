@@ -28,14 +28,14 @@ Allowed types: feat, fix, docs, style, refactor, test, chore, perf, ci, build. F
 
 ### Step 1: Get the diff
 
-Run `/.github/skills/git-commit-writer/scripts/get-git-diff.sh`. Read the output carefully. If the output states "No changes found" or "Not a git repository", halt the process and inform the user.
+Run automatically `./.github/skills/git-commit-writer/scripts/get-git-diff.sh`. Read the output carefully. If the output states "No changes found" or "Not a git repository", halt the process and inform the user.
 
 ### Step 2: Analyze the changes
 
 Review the diff output and determine:
 
 - **Scope & Impact**: What files changed, and what architectural domain or module do they belong to?
-- **Type**: Does this add functionality (feat), resolve an issue (fix), restructure code without changing behavior (refactor), or update tooling/documentation (chore/docs)?
+- **Type**: Does this add functionality (`feat`), resolve an issue (`fix`), restructure code without changing behavior (refactor), or update tooling/documentation (`chore`/`docs`)?
 - **Core Intent**: What is the single most important change occurring in this diff?
 
 ### Step 3: Write the message
@@ -46,7 +46,7 @@ Draft the commit message adhering to these constraints:
 - Use the imperative mood in the subject line (e.g., "add feature", not "added feature" or "adds feature").
 - Do not end the subject line with a period.
 - Include a body if the why or how of the change requires more context than the subject line allows. Wrap body lines at 72 characters.
-- Use the footer to reference external trackers, issues, or breaking changes (e.g., Closes #123, BREAKING CHANGE: ...).
+- Use the footer to reference external trackers, issues, or breaking changes (e.g., `Closes #123`, `BREAKING CHANGE: ...`).
 
 ### Step 4: Output the Final Command
 
