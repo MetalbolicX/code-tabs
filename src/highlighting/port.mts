@@ -1,4 +1,11 @@
 /**
+ * Optional capability: an engine that accepts runtime grammar registration.
+ */
+export interface GrammarRegistry {
+  registerGrammar(language: string, loader: () => Promise<unknown>): void;
+}
+
+/**
  * Engine-agnostic syntax highlighting contract. Components depend on this
  * interface, never on a concrete engine.
  */

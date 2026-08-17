@@ -9,3 +9,12 @@ const activeHighlighter: Highlighter = prismAdapter;
  * @returns The currently registered Highlighter instance.
  */
 export const getHighlighter = (): Highlighter => activeHighlighter;
+
+/**
+ * Replaces the active highlighter. Affects <code-tab> instances that
+ * highlight after this call; already-rendered tabs are not re-run.
+ * @param highlighter - Engine implementation conforming to the Highlighter port.
+ */
+export const setHighlighter = (highlighter: Highlighter): void => {
+  activeHighlighter = highlighter;
+};

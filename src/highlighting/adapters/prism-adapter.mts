@@ -1,8 +1,8 @@
 import PrismCore from "prismjs";
 
-import type { Highlighter } from "@/highlighting/port.mjs";
+import type { Highlighter, GrammarRegistry } from "@/highlighting/port.mjs";
 
-import { ensurePrismLanguage } from "@/utils/prism-language-loader.mjs";
+import { ensurePrismLanguage, registerPrismGrammar } from "@/utils/prism-language-loader.mjs";
 
 /**
  * Theme URL for the Prism Tomorrow Night theme.
@@ -19,7 +19,10 @@ const PRISM_FALLBACK_CSS = String.raw`:root{--prism-comment:#6a9955;--prism-stri
  * Absorbs all Prism-specific logic: grammar loading, tokenization, theme URL,
  * and fallback CSS injection.
  */
-const prismAdapter: Highlighter = {
+const prismAdapter: Highlighter & GrammarRegistry = {
+  registerGrammar(language: string, loader: () => Promise<unknown>): void {
+    registerPrismGrammar(language, loader);
+  },
   createFallbackStyle() {
     const style = document.createElement("style");
     style.setAttribute("data-prism-fallback", "");

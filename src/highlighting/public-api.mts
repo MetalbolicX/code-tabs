@@ -1,0 +1,31 @@
+import type { GrammarRegistry } from "@/highlighting/port.mjs";
+
+import { prismAdapter } from "@/highlighting/adapters/prism-adapter.mjs";
+import { getHighlighter, setHighlighter } from "@/highlighting/registry.mjs";
+
+/**
+ * Registers a grammar loader with the active engine (when supported).
+ * @param language - Grammar name, e.g. "elixir".
+ * @param loader - Lazy import thunk; for CDN use a URL import, e.g.
+ *   `() => import("https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-elixir.min.js")`.
+ */
+export const registerLanguage = (language: string, loader: () => Promise<unknown>): void => {
+  const registry = getHighlighter() as Partial<GrammarRegistry>;
+  registry.registerGrammar?.(language, loader) ??
+    console.warn("[code-tabs] active highlighter does not support grammar registration.");
+};
+
+export { getHighlighter, setHighlighter };
+
+/**
+ * Global API surface for script-tag/UMD consumers who cannot use ES module imports.
+ * Exposed as `window.codeTabs` after the library script executes.
+ */
+declare global {
+  interface Window {
+    codeTabs: {
+      registerLanguage: typeof registerLanguage;
+      setHighlighter: typeof setHighlighter;
+    };
+  }
+}
