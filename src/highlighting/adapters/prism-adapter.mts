@@ -1,6 +1,6 @@
 import PrismCore from "prismjs";
 
-import type { Highlighter, GrammarRegistry } from "@/highlighting/port.mjs";
+import type { GrammarRegistry, Highlighter } from "@/highlighting/port.mjs";
 
 import { ensurePrismLanguage, registerPrismGrammar } from "@/utils/prism-language-loader.mjs";
 
@@ -10,8 +10,8 @@ import { ensurePrismLanguage, registerPrismGrammar } from "@/utils/prism-languag
  * prismjs types in the browser global scope.
  */
 interface PrismGlobal {
-  languages: Record<string, unknown>;
   highlightAllUnder: (node: Node) => void;
+  languages: Record<string, unknown>;
 }
 
 /**
@@ -29,17 +29,16 @@ const PRISM_FALLBACK_CSS = String.raw`:root{--prism-comment:#6a9955;--prism-stri
  * Absorbs all Prism-specific logic: grammar loading, tokenization, theme URL,
  * and fallback CSS injection.
  */
-const prismAdapter: Highlighter & GrammarRegistry = {
-  registerGrammar(language: string, loader: () => Promise<unknown>): void {
-    registerPrismGrammar(language, loader);
-  },
+const prismAdapter: GrammarRegistry & Highlighter = {
   createFallbackStyle() {
+    /**
+     *
+     */
     const style = document.createElement("style");
     style.setAttribute("data-prism-fallback", "");
     style.textContent = PRISM_FALLBACK_CSS;
     return style;
   },
-
   async highlight(request) {
     /**
      * Prefer a consumer-supplied global Prism (e.g. from a CDN script tag).
@@ -52,7 +51,10 @@ const prismAdapter: Highlighter & GrammarRegistry = {
      */
     const globalPrism = (globalThis as { Prism?: PrismGlobal | undefined }).Prism;
     if (globalPrism && globalPrism !== PrismCore) {
-      const resolvedAvailable = Boolean(globalPrism.languages?.[request.language]);
+      /**
+       *
+       */
+      const resolvedAvailable = Boolean(globalPrism.languages[request.language]);
       request.codeElement.className = resolvedAvailable
         ? `language-${request.language}`
         : "language-none";
@@ -61,6 +63,9 @@ const prismAdapter: Highlighter & GrammarRegistry = {
     }
 
     try {
+      /**
+       *
+       */
       const result = await ensurePrismLanguage(request.language);
       if (result === "loaded") {
         request.codeElement.className = `language-${request.language}`;
@@ -74,6 +79,10 @@ const prismAdapter: Highlighter & GrammarRegistry = {
     } catch {
       return "unsupported";
     }
+  },
+
+  registerGrammar(language: string, loader: () => Promise<unknown>): void {
+    registerPrismGrammar(language, loader);
   },
 
   /**
