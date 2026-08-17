@@ -1,5 +1,8 @@
 import Prism from "prismjs";
 
+const COPY_FEEDBACK_DURATION_MS = 1200;
+const PRISM_THEME_URL = "https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/themes/prism-tomorrow.min.css";
+
 import {
   encodeHtml,
   ensurePrismLanguage,
@@ -189,7 +192,7 @@ export class CodeTab extends HTMLElement {
      *
      */
     const templateHTML = /*html*/ `
-      <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/themes/prism-tomorrow.min.css" />
+      <link rel="stylesheet" href="${PRISM_THEME_URL}" />
       <style>
         :host {
           display:block;
@@ -354,7 +357,7 @@ export class CodeTab extends HTMLElement {
     this.#copyFeedbackTimer = setTimeout(() => {
       if (!this.#copyButton) return;
       this.#copyButton.setAttribute("data-tooltip", "Copy to clipboard");
-    }, 1200);
+    }, COPY_FEEDBACK_DURATION_MS);
   }
 
   /**
