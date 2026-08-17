@@ -142,9 +142,9 @@ export class CodeBlock extends HTMLElement {
     /**
      *
      */
-    const tabList = this.shadowRoot.querySelector(
+    const tabList = this.shadowRoot.querySelector<HTMLDivElement>(
       ".code-block__tablist",
-    ) as HTMLDivElement | null;
+    );
     this.#codeTabs = Array.from(this.querySelectorAll("code-tab"));
     this.#tabButtons = [];
     this.#tabList = tabList;
