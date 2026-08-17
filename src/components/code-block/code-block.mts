@@ -9,14 +9,38 @@ export class CodeBlock extends HTMLElement {
   #tabButtons: HTMLButtonElement[] = [];
   #tabList: HTMLDivElement | null = null;
 
+  /**
+   *
+   */
   constructor() {
     super();
     this.attachShadow({ mode: "open" });
   }
 
+  /**
+   *
+   */
+  public attributeChangedCallback(name: string): void {
+    if (name === "alignment") {
+      this.#renderTabState();
+      return;
+    }
+
+    if (name === "disabled") {
+      this.#syncDisabledState();
+      return;
+    }
+  }
+
+  /**
+   *
+   */
   public connectedCallback(): void {
     if (!this.shadowRoot) return;
 
+    /**
+     *
+     */
     const templateHTML = /*html*/ `
       <style>
         :host{
@@ -107,11 +131,17 @@ export class CodeBlock extends HTMLElement {
     `;
 
     this.shadowRoot.textContent = "";
+    /**
+     *
+     */
     const fragment = document
       .createRange()
       .createContextualFragment(templateHTML);
     this.shadowRoot.appendChild(fragment);
 
+    /**
+     *
+     */
     const tabList = this.shadowRoot.querySelector(
       ".code-block__tablist",
     ) as HTMLDivElement | null;
@@ -120,15 +150,24 @@ export class CodeBlock extends HTMLElement {
     this.#tabList = tabList;
 
     if (!tabList) return;
-    tabList.addEventListener("keydown", this.#onTabListKeyDown);
+    tabList.addEventListener("keydown", this.#onTabListKeyDown as (event: Event) => void);
 
-    for (const [i, individualCodeTab] of this.#codeTabs.entries()) {
+    for (/**
+          *
+          */
+    const [i, individualCodeTab] of this.#codeTabs.entries()) {
+      /**
+       *
+       */
       const buttonLabel = individualCodeTab.getAttribute("data-label") ?? "";
 
       individualCodeTab.setAttribute("aria-labelledby", `tab-${i}`);
       individualCodeTab.setAttribute("id", `tabPanel-${i}`);
       individualCodeTab.setAttribute("role", "tabpanel");
 
+      /**
+       *
+       */
       const tabButton = document.createElement("button");
       tabButton.setAttribute("role", "tab");
       tabButton.id = `tab-${i}`;
@@ -146,23 +185,17 @@ export class CodeBlock extends HTMLElement {
     this.#renderTabState();
   }
 
+  /**
+   *
+   */
   public disconnectedCallback(): void {
     this.#tabList?.removeEventListener("keydown", this.#onTabListKeyDown);
 
-    for (const tabButton of this.#tabButtons) {
+    for (/**
+          *
+          */
+    const tabButton of this.#tabButtons) {
       tabButton.removeEventListener("click", this.#onTabButtonClick);
-    }
-  }
-
-  public attributeChangedCallback(name: string): void {
-    if (name === "alignment") {
-      this.#renderTabState();
-      return;
-    }
-
-    if (name === "disabled") {
-      this.#syncDisabledState();
-      return;
     }
   }
 
@@ -200,10 +233,19 @@ export class CodeBlock extends HTMLElement {
    * @returns void
    */
   #onTabButtonClick = (event: Event): void => {
+    /**
+     *
+     */
     const currentTarget = event.currentTarget as HTMLButtonElement | null;
+    /**
+     *
+     */
     const rawIndex = currentTarget?.getAttribute("data-index");
     if (!rawIndex) return;
 
+    /**
+     *
+     */
     const index = Number.parseInt(rawIndex, 10);
     this.#selectTabAndFocus(index);
   };
@@ -229,27 +271,42 @@ export class CodeBlock extends HTMLElement {
     if (this.hasAttribute("disabled")) return;
     if (this.#tabButtons.length === 0) return;
 
+    /**
+     *
+     */
     const key = event.key;
+    /**
+     *
+     */
     const totalTabs = this.#tabButtons.length;
+    /**
+     *
+     */
     const shouldHandle = [
-      "ArrowRight",
+      " ",
       "ArrowLeft",
-      "Home",
+      "ArrowRight",
       "End",
       "Enter",
-      " ",
+      "Home",
     ].includes(key);
     if (!shouldHandle) return;
 
     event.preventDefault();
 
     if (key === "ArrowRight") {
+      /**
+       *
+       */
       const nextIndex = (this.#activeTabIndex + 1) % totalTabs;
       this.#selectTabAndFocus(nextIndex);
       return;
     }
 
     if (key === "ArrowLeft") {
+      /**
+       *
+       */
       const previousIndex = (this.#activeTabIndex - 1 + totalTabs) % totalTabs;
       this.#selectTabAndFocus(previousIndex);
       return;
@@ -269,22 +326,6 @@ export class CodeBlock extends HTMLElement {
       this.#selectTabAndFocus(this.#activeTabIndex);
     }
   };
-
-  /**
-   * Selects the tab at the given index and moves focus to its associated tab button.
-   * @description
-   * Delegates selection to `selectTab(index)` and attempts to focus the corresponding
-   * element from the internal `#tabButtons` collection. If no button exists at the
-   * provided index, the focus step is skipped.
-   *
-   * @param index - Zero-based index of the tab to select and focus.
-   * @returns void
-   * @private
-   */
-  #selectTabAndFocus(index: number): void {
-    this.selectTab(index);
-    this.#tabButtons.at(index)?.focus();
-  }
 
   /**
    * Updates the visual and accessibility state of the tab buttons and their associated code panels
@@ -314,17 +355,45 @@ export class CodeBlock extends HTMLElement {
   #renderTabState(): void {
     if (this.#tabButtons.length === 0) return;
 
-    for (const [i, tabButton] of this.#tabButtons.entries()) {
+    for (/**
+          *
+          */
+    const [i, tabButton] of this.#tabButtons.entries()) {
+      /**
+       *
+       */
       const isSelected = i === this.#activeTabIndex;
       tabButton.setAttribute("aria-selected", isSelected ? "true" : "false");
       tabButton.setAttribute("tabindex", isSelected ? "0" : "-1");
     }
 
-    for (const [i, codeTab] of this.#codeTabs.entries()) {
+    for (/**
+          *
+          */
+    const [i, codeTab] of this.#codeTabs.entries()) {
+      /**
+       *
+       */
       const isSelected = i === this.#activeTabIndex;
       codeTab.hidden = !isSelected;
       codeTab.style.display = isSelected ? "block" : "none";
     }
+  }
+
+  /**
+   * Selects the tab at the given index and moves focus to its associated tab button.
+   * @description
+   * Delegates selection to `selectTab(index)` and attempts to focus the corresponding
+   * element from the internal `#tabButtons` collection. If no button exists at the
+   * provided index, the focus step is skipped.
+   *
+   * @param index - Zero-based index of the tab to select and focus.
+   * @returns void
+   * @private
+   */
+  #selectTabAndFocus(index: number): void {
+    this.selectTab(index);
+    this.#tabButtons.at(index)?.focus();
   }
 
   /**
@@ -340,14 +409,23 @@ export class CodeBlock extends HTMLElement {
    * @returns void
    */
   #syncDisabledState(): void {
+    /**
+     *
+     */
     const isDisabled = this.hasAttribute("disabled");
 
-    for (const tabButton of this.#tabButtons) {
+    for (/**
+          *
+          */
+    const tabButton of this.#tabButtons) {
       tabButton.disabled = isDisabled;
       tabButton.setAttribute("aria-disabled", isDisabled ? "true" : "false");
     }
 
-    for (const codeTab of this.#codeTabs) {
+    for (/**
+          *
+          */
+    const codeTab of this.#codeTabs) {
       codeTab.toggleAttribute("disabled", isDisabled);
       codeTab.setAttribute("aria-disabled", isDisabled ? "true" : "false");
     }

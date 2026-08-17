@@ -1,21 +1,29 @@
 import Prism from "prismjs";
 import prismComponentsRaw from "prismjs/components.json" with { type: "json" };
 
+/** Result of a {@link ensurePrismLanguage} call. */
+export type PrismLoadResult = "loaded" | "unsupported";
+
 type ImportMetaWithGlob = ImportMeta & {
   glob: (pattern: string) => Record<string, () => Promise<unknown>>;
 };
 
-type PrismLanguageDefinition = {
+interface PrismComponentsDefinition {
+  languages: Record<string, PrismLanguageDefinition | string>;
+}
+
+interface PrismLanguageDefinition {
   alias?: string | string[];
   require?: string | string[];
-};
+}
 
-type PrismComponentsDefinition = {
-  languages: Record<string, PrismLanguageDefinition | string>;
-};
+// Cast the raw JSON import to our typed interface
+const prismComponents = prismComponentsRaw as PrismComponentsDefinition;
 
-/** Result of a {@link ensurePrismLanguage} call. */
-export type PrismLoadResult = "loaded" | "unsupported";
+// Declare Prism.languages type for TypeScript
+type PrismLanguages = Record<string, unknown>;
+// eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+const prismLanguagesTyped = (Prism as unknown as { languages: PrismLanguages }).languages;
 
 /**
  * Languages registered by the Prism core bundle.
@@ -23,8 +31,8 @@ export type PrismLoadResult = "loaded" | "unsupported";
  * so these never need a dynamic component import.
  */
 const CORE_LANGUAGES = new Set([
-  "markup", "html", "xml", "svg", "mathml", "ssml", "atom", "rss",
-  "css", "clike", "javascript", "js",
+  "atom", "clike", "css", "html", "javascript", "js", "markup", "mathml",
+  "rss", "ssml", "svg", "xml",
 ]);
 
 /**
@@ -33,45 +41,52 @@ const CORE_LANGUAGES = new Set([
  * All keys are already lowercased; lookup should use a lowercased input.
  */
 const LANGUAGE_ALIASES: ReadonlyMap<string, string> = new Map([
-  // Script
-  ["js", "javascript"],
-  ["ts", "typescript"],
-  ["tsx", "tsx"],
-  ["jsx", "jsx"],
-  // Shells
-  ["sh", "bash"],
-  ["shell", "bash"],
-  ["zsh", "bash"],
-  // Data / config
-  ["yml", "yaml"],
-  ["md", "markdown"],
-  ["dockerfile", "docker"],
-  ["tf", "hcl"],
   // Languages with special characters in their common names
   ["c#", "csharp"],
   ["c++", "cpp"],
+  ["dockerfile", "docker"],
   ["f#", "fsharp"],
-  ["objective-c", "objectivec"],
   // Template engines — HubL is pre-normalized to "jinja2" by the caller
   ["jinja2", "django"],
   ["jinja", "django"],
-  ["nunjucks", "twig"],
+  // Script
+  ["js", "javascript"],
+  ["jsx", "jsx"],
+  ["md", "markdown"],
   ["njk", "twig"],
+  ["nunjucks", "twig"],
+  ["objective-c", "objectivec"],
+  // Shells
+  ["sh", "bash"],
+  ["shell", "bash"],
+  ["tf", "hcl"],
+  ["ts", "typescript"],
+  ["tsx", "tsx"],
+  // Data / config
+  ["yml", "yaml"],
+  ["zsh", "bash"],
 ]);
 
-const prismComponents = prismComponentsRaw as PrismComponentsDefinition;
-
+/**
+ *
+ */
 const toList = (value: string | string[] | undefined): string[] => {
   if (!value) return [];
   return Array.isArray(value) ? value : [value];
 };
 
+/**
+ *
+ */
 const prismAliasMap = Object.entries(prismComponents.languages).reduce(
   (aliases, [languageKey, definition]) => {
     if (languageKey === "meta") return aliases;
     if (typeof definition === "string") return aliases;
 
-    for (const alias of toList(definition.alias)) {
+    for (/**
+          *
+          */
+    const alias of toList(definition.alias)) {
       aliases.set(alias.toLowerCase(), languageKey);
     }
 
@@ -85,6 +100,9 @@ const prismAliasMap = Object.entries(prismComponents.languages).reduce(
  * to avoid duplicate dynamic imports across multiple `<code-tab>` instances.
  */
 const unsupportedLanguages = new Set<string>();
+/**
+ *
+ */
 const loadingLanguages = new Set<string>();
 
 /**
@@ -97,9 +115,18 @@ const prismComponentLoaders = (import.meta as ImportMetaWithGlob).glob(
   "/node_modules/prismjs/components/prism-*.min.js",
 );
 
+/**
+ *
+ */
 const loadPrismComponent = async (resolvedLanguage: string): Promise<boolean> => {
+  /**
+   *
+   */
   const modulePath = `/node_modules/prismjs/components/prism-${resolvedLanguage}.min.js`;
-  const importComponent = prismComponentLoaders[modulePath];
+  /**
+   *
+   */
+  const importComponent = prismComponentLoaders[modulePath] as (() => Promise<unknown>) | undefined;
   if (!importComponent) return false;
 
   await importComponent();
@@ -135,6 +162,9 @@ const resolveLanguage = (language: string): string =>
  * @see resolveLanguage
  */
 const getRequiredLanguages = (resolvedLanguage: string): string[] => {
+  /**
+   *
+   */
   const definition = prismComponents.languages[resolvedLanguage];
   if (!definition || typeof definition === "string") return [];
 
@@ -168,7 +198,7 @@ const getRequiredLanguages = (resolvedLanguage: string): string[] => {
  *         since exceptions are not caught within this function (only a finally block is used to clear the loading flag).
  */
 const loadLanguageTree = async (resolvedLanguage: string): Promise<boolean> => {
-  if (CORE_LANGUAGES.has(resolvedLanguage) || Prism.languages[resolvedLanguage]) {
+  if (CORE_LANGUAGES.has(resolvedLanguage) || prismLanguagesTyped[resolvedLanguage]) {
     return true;
   }
 
@@ -176,16 +206,28 @@ const loadLanguageTree = async (resolvedLanguage: string): Promise<boolean> => {
   loadingLanguages.add(resolvedLanguage);
 
   try {
+    /**
+     *
+     */
     const requiredLanguages = getRequiredLanguages(resolvedLanguage);
-    for (const requiredLanguage of requiredLanguages) {
+    for (/**
+          *
+          */
+    const requiredLanguage of requiredLanguages) {
+      /**
+       *
+       */
       const isDependencyLoaded = await loadLanguageTree(requiredLanguage);
       if (!isDependencyLoaded) return false;
     }
 
+    /**
+     *
+     */
     const hasModule = await loadPrismComponent(resolvedLanguage);
     if (!hasModule) return false;
 
-    return Boolean(Prism.languages[resolvedLanguage]);
+    return Boolean(prismLanguagesTyped[resolvedLanguage]);
   } finally {
     loadingLanguages.delete(resolvedLanguage);
   }
@@ -213,17 +255,26 @@ const loadLanguageTree = async (resolvedLanguage: string): Promise<boolean> => {
  * @returns A promise that resolves to `"loaded"` if the grammar is available or successfully loaded,
  *          or `"unsupported"` if the grammar could not be found or loaded.
  */
-export const ensurePrismLanguage = async (
+export /**
+        *
+        */
+const ensurePrismLanguage = async (
   language: string,
 ): Promise<PrismLoadResult> => {
+  /**
+   *
+   */
   const resolved = resolveLanguage(language);
 
   // Grammar already registered — Prism core or a previously loaded component.
-  if (CORE_LANGUAGES.has(resolved) || Prism.languages[resolved]) return "loaded";
+  if (CORE_LANGUAGES.has(resolved) || prismLanguagesTyped[resolved]) return "loaded";
 
   if (unsupportedLanguages.has(resolved)) return "unsupported";
 
   try {
+    /**
+     *
+     */
     const isLanguageLoaded = await loadLanguageTree(resolved);
     if (isLanguageLoaded) return "loaded";
 

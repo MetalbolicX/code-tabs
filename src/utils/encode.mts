@@ -18,9 +18,18 @@
  * encodeHtml("✓");   // "&#10003;"
  * ```
  */
-export const encodeHtml = (text: string): string => {
+export /**
+        *
+        */
+const encodeHtml = (text: string): string => {
+  /**
+   *
+   */
   let buf: string[] = [];
-  for (let i = text.length - 1; i >= 0; i--) {
+  for (/**
+        *
+        */
+  let i = text.length - 1; i >= 0; i--) {
     buf = [`&#${text.charCodeAt(i).toString()};`, ...buf];
   }
   return buf.join("");

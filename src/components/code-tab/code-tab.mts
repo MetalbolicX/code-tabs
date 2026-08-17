@@ -1,4 +1,5 @@
 import Prism from "prismjs";
+
 import {
   encodeHtml,
   ensurePrismLanguage,
@@ -11,30 +12,66 @@ import {
 export class CodeTab extends HTMLElement {
   public static observedAttributes = ["disabled"];
 
-  #copyButton: HTMLButtonElement | null = null;
   #codeToCopy = "";
-  #copyFeedbackTimer: ReturnType<typeof setTimeout> | null = null;
+  #copyButton: HTMLButtonElement | null = null;
+  #copyFeedbackTimer: null | ReturnType<typeof setTimeout> = null;
 
+  /**
+   *
+   */
   constructor() {
     super();
     this.attachShadow({ mode: "open" });
   }
 
+  /**
+   *
+   */
+  public attributeChangedCallback(name: string): void {
+    if (name === "disabled") {
+      this.#syncDisabledState();
+    }
+  }
+
+  /**
+   *
+   */
   public connectedCallback(): void {
+    /**
+     *
+     */
     const rawLanguage = this.getAttribute("data-language") ?? "";
+    /**
+     *
+     */
     const lineNumbers =
       this.getAttribute("data-line-numbers") === "false"
         ? "no-line-numbers"
         : "line-numbers";
+    /**
+     *
+     */
     const linesToHighlight = this.getAttribute("data-highlight") ?? "";
 
+    /**
+     *
+     */
     const language = rawLanguage.replace("HubL", "jinja2").toLowerCase();
 
     // Code must be wrapped in a <template> child — see extractCodeContent.
+    /**
+     *
+     */
     const rawCode = extractCodeContent(this);
+    /**
+     *
+     */
     const code = encodeHtml(rawCode);
     this.#codeToCopy = rawCode;
 
+    /**
+     *
+     */
     const templateHTML = /*html*/ `
       <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/themes/prism-tomorrow.min.css" />
       <style>
@@ -170,6 +207,9 @@ export class CodeTab extends HTMLElement {
       </div>
     `;
     this.shadowRoot?.replaceChildren();
+    /**
+     *
+     */
     const fragment = document
       .createRange()
       .createContextualFragment(templateHTML);
@@ -177,22 +217,23 @@ export class CodeTab extends HTMLElement {
 
     this.#copyButton =
       this.shadowRoot?.querySelector(".code-snippet__copy") ?? null;
-    this.#copyButton?.addEventListener("click", this.#onCopyCode);
+    this.#copyButton?.addEventListener("click", () => {
+      void this.#onCopyCode();
+    });
     this.#syncDisabledState();
 
     void this.#applyPrismHighlighting();
   }
 
+  /**
+   *
+   */
   public disconnectedCallback(): void {
-    this.#copyButton?.removeEventListener("click", this.#onCopyCode);
+    this.#copyButton?.removeEventListener("click", () => {
+      void this.#onCopyCode();
+    });
     if (this.#copyFeedbackTimer !== null) {
       clearTimeout(this.#copyFeedbackTimer);
-    }
-  }
-
-  public attributeChangedCallback(name: string): void {
-    if (name === "disabled") {
-      this.#syncDisabledState();
     }
   }
 
@@ -201,13 +242,25 @@ export class CodeTab extends HTMLElement {
    * Falls back to plain text (`language-none`) when Prism has no component for the language.
    */
   async #applyPrismHighlighting(): Promise<void> {
+    /**
+     *
+     */
     const shadowRoot = this.shadowRoot;
     if (!shadowRoot) return;
 
+    /**
+     *
+     */
     const codeElement = shadowRoot.querySelector<HTMLElement>("code[data-prism-language]");
     if (!codeElement) return;
 
+    /**
+     *
+     */
     const prismLanguage = codeElement.getAttribute("data-prism-language") ?? "none";
+    /**
+     *
+     */
     const prismLoadResult = await ensurePrismLanguage(prismLanguage);
 
     if (!this.isConnected) return;
@@ -220,7 +273,8 @@ export class CodeTab extends HTMLElement {
       this.setAttribute("data-prism-supported", "false");
     }
 
-    Prism.highlightAllUnder(shadowRoot);
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+    (Prism as unknown as { highlightAllUnder: (node: Node) => void }).highlightAllUnder(shadowRoot);
   }
 
   /**
@@ -281,6 +335,9 @@ export class CodeTab extends HTMLElement {
    */
   #syncDisabledState(): void {
     if (!this.#copyButton) return;
+    /**
+     *
+     */
     const isDisabled = this.hasAttribute("disabled");
     this.#copyButton.disabled = isDisabled;
     this.#copyButton.setAttribute(

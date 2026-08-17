@@ -19,12 +19,21 @@
  * - Trailing whitespace and line breaks are preserved except for the removed leading indent.
  */
 const dedentCode = (code: string): string => {
+  /**
+   *
+   */
   const lines = code.split("\n");
 
+  /**
+   *
+   */
   const minIndent = lines
     .filter(line => line.trim().length > 0)
     .reduce((min, line) => {
-      const indent = line.match(/^(\s*)/)?.[1].length ?? 0;
+      /**
+       *
+       */
+      const indent = (/^(\s*)/.exec(line))?.[1].length ?? 0;
       return Math.min(min, indent);
     }, Number.POSITIVE_INFINITY);
 
@@ -54,7 +63,13 @@ const dedentCode = (code: string): string => {
  * extractCodeContent(document.querySelector("div")!); // "<p>Hello</p>"
  * ```
  */
-export const extractCodeContent = (element: HTMLElement): string => {
+export /**
+        *
+        */
+const extractCodeContent = (element: HTMLElement): string => {
+  /**
+   *
+   */
   const templateEl = element.querySelector<HTMLTemplateElement>("template");
   if (!templateEl) return "";
 

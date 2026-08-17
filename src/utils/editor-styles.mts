@@ -1,9 +1,15 @@
 /**
  * Injects content editor-only styles when the component is viewed in the page editor.
  */
-export const injectEditorStyles = (): void => {
+export /**
+        *
+        */
+const injectEditorStyles = (): void => {
   // @ts-expect-error - hsInEditor might be defined globally by HubSpot
   if (typeof window !== "undefined" && window.hsInEditor) {
+    /**
+     *
+     */
     const styleSheet = new CSSStyleSheet();
     styleSheet.replaceSync(`
       /* Content editor only styles injected only when the component is viewed in the page editor. */
