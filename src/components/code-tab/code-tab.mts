@@ -1,6 +1,12 @@
 import Prism from "prismjs";
 
+/**
+ *
+ */
 const COPY_FEEDBACK_DURATION_MS = 1200;
+/**
+ *
+ */
 const PRISM_THEME_URL = "https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/themes/prism-tomorrow.min.css";
 
 import {
@@ -16,6 +22,14 @@ import {
 
 /**
  * <code-tab> element for displaying individual language blocks.
+ *
+ * @fires highlight-error - Dispatched when the Prism grammar for the language is not
+ *   available. The event is a `CustomEvent` with `composed: true` and
+ *   `detail: { language: string }`.
+ *
+ * @attribute highlight-state - Reflects grammar loading state: `"pending"` while
+ *   `#applyPrismHighlighting` is running, then `"loaded"` if the grammar loaded
+ *   successfully or `"unsupported"` if no Prism component exists for the language.
  */
 export class CodeTab extends HTMLElement {
   public static observedAttributes = ["disabled"];
@@ -82,6 +96,8 @@ export class CodeTab extends HTMLElement {
     const codeElement = shadowRoot.querySelector<HTMLElement>("code[data-prism-language]");
     if (!codeElement) return;
 
+    this.setAttribute("highlight-state", "pending");
+
     /**
      *
      */
@@ -96,9 +112,18 @@ export class CodeTab extends HTMLElement {
     if (prismLoadResult === "loaded") {
       codeElement.className = `language-${prismLanguage}`;
       this.setAttribute("data-prism-supported", "true");
+      this.setAttribute("highlight-state", "loaded");
     } else {
       codeElement.className = "language-none";
       this.setAttribute("data-prism-supported", "false");
+      this.setAttribute("highlight-state", "unsupported");
+      this.dispatchEvent(
+        new CustomEvent("highlight-error", {
+          bubbles: false,
+          composed: true,
+          detail: { language: prismLanguage },
+        }),
+      );
     }
 
      
@@ -117,6 +142,47 @@ export class CodeTab extends HTMLElement {
       void this.#onCopyCode();
     });
     this.#syncDisabledState();
+    this.#bindThemeErrorHandler();
+  }
+
+  /**
+   * Attaches a one-time error handler to the Prism theme link element.
+   * If the CDN link fails to load, injects a minimal inline fallback style.
+   *
+   * @private
+   * @returns void
+   */
+  #bindThemeErrorHandler(): void {
+    /**
+     *
+     */
+    const shadowRoot = this.shadowRoot;
+    if (!shadowRoot) return;
+    /**
+     *
+     */
+    const linkEl = shadowRoot.querySelector<HTMLLinkElement>("link[href]");
+    if (!linkEl) return;
+
+    /**
+     * Guard flag to prevent double injection.
+     */
+    let fallbackInjected = false;
+    linkEl.addEventListener(
+      "error",
+      () => {
+        if (fallbackInjected) return;
+        fallbackInjected = true;
+        /**
+         *
+         */
+        const fallbackStyle = document.createElement("style");
+        fallbackStyle.setAttribute("data-prism-fallback", "");
+        fallbackStyle.textContent = String.raw`:root{--prism-comment:#6a9955;--prism-string:#ce9178;--prism-keyword:#569cd6}:host code[class*=language-],:host pre[class*=language-]{color:#d4d4d4}:host .token.comment{color:var(--prism-comment)}:host .token.string{color:var(--prism-string)}:host .token.keyword{color:var(--prism-keyword)}`;
+        shadowRoot.appendChild(fallbackStyle);
+      },
+      { once: true },
+    );
   }
 
   /**

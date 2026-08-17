@@ -6,21 +6,19 @@ if (!customElements.get("code-tab")) {
   customElements.define("code-tab", CodeTab);
 }
 
-// Mock the Prism language loading to avoid CDN fetches in tests
-vi.mock("@/utils/prism-language-loader.mts", async () => {
-  /**
-   *
-   */
-  const actual = await vi.importActual("@/utils/prism-language-loader.mts");
-  return {
-    ...actual,
-    ensurePrismLanguage: vi.fn().mockResolvedValue("unsupported"),
-  };
-});
+// hoisted so it is available to vi.mock factory (which hoists before module evaluation)
+const mockFns = vi.hoisted(() => ({
+  ensurePrismLanguage: vi.fn().mockResolvedValue("unsupported" as const),
+}));
+
+vi.mock("@/utils/prism-language-loader.mts", () => mockFns);
 
 describe("CodeTab", () => {
   beforeEach(() => {
     vi.useFakeTimers();
+    // Reset mock state before each test
+    mockFns.ensurePrismLanguage.mockClear();
+    mockFns.ensurePrismLanguage.mockResolvedValue("unsupported");
   });
 
   afterEach(() => {
@@ -260,6 +258,90 @@ describe("CodeTab", () => {
        */
       const codeEl = tab.shadowRoot?.querySelector("code");
       expect(codeEl?.textContent?.trim()).toBe("<code>function hello() {}</code>");
+    });
+  });
+
+  describe("highlight-state attribute", () => {
+    it("transitions from pending to loaded when language loads successfully", async () => {
+      vi.useFakeTimers();
+      mockFns.ensurePrismLanguage.mockImplementation(() => Promise.resolve("loaded" as const));
+      const tab = new CodeTab();
+      const template = document.createElement("template");
+      template.innerHTML = "<code>console.log('hello')</code>";
+      document.body.appendChild(tab);
+      tab.appendChild(template);
+      tab.connectedCallback();
+
+      expect(tab.getAttribute("highlight-state")).toBe("pending");
+      await vi.runAllTimersAsync();
+      expect(tab.getAttribute("highlight-state")).toBe("loaded");
+      vi.useRealTimers();
+      // restore default mock
+      mockFns.ensurePrismLanguage.mockResolvedValue("unsupported");
+    });
+
+    it("transitions from pending to unsupported when language is not available", async () => {
+      vi.useFakeTimers();
+      mockFns.ensurePrismLanguage.mockResolvedValueOnce("unsupported");
+      const tab = new CodeTab();
+      const template = document.createElement("template");
+      template.innerHTML = "<code>notalang</code>";
+      document.body.appendChild(tab);
+      tab.appendChild(template);
+      tab.connectedCallback();
+
+      expect(tab.getAttribute("highlight-state")).toBe("pending");
+      await vi.runAllTimersAsync();
+      expect(tab.getAttribute("highlight-state")).toBe("unsupported");
+      vi.useRealTimers();
+    });
+  });
+
+  describe("highlight-error event", () => {
+    it("dispatches highlight-error with language and composed:true when language is unsupported", async () => {
+      // Disable fake timers for this test — use real async to flush microtasks
+      vi.useRealTimers();
+      mockFns.ensurePrismLanguage.mockResolvedValueOnce("unsupported");
+      const tab = new CodeTab();
+      tab.setAttribute("data-language", "coolang");
+      const template = document.createElement("template");
+      template.innerHTML = "<code>code</code>";
+      document.body.appendChild(tab);
+      tab.appendChild(template);
+
+      const errorListener = vi.fn();
+      tab.addEventListener("highlight-error", errorListener);
+
+      tab.connectedCallback();
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+      // Assert the event was raised and check payload
+      expect(errorListener).toHaveBeenCalled();
+      const event = errorListener.mock.calls[0][0] as CustomEvent;
+      expect(event.detail.language).toBe("coolang");
+      expect(event.composed).toBe(true);
+    });
+  });
+
+  describe("CDN theme fallback", () => {
+    it("injects fallback style when link element fires error event", async () => {
+      const tab = new CodeTab();
+      const template = document.createElement("template");
+      template.innerHTML = "<code>code</code>";
+      document.body.appendChild(tab);
+      tab.appendChild(template);
+      tab.connectedCallback();
+
+      const linkEl = tab.shadowRoot?.querySelector('link[rel="stylesheet"]') as HTMLLinkElement | null;
+      expect(linkEl).not.toBeNull();
+
+      // Dispatch error event on the link element
+      linkEl?.dispatchEvent(new Event("error", { bubbles: false, composed: true }));
+
+      const fallbackStyle = tab.shadowRoot?.querySelector('style[data-prism-fallback]');
+      expect(fallbackStyle).not.toBeNull();
+      const css = fallbackStyle?.textContent ?? "";
+      expect(css).toMatch(/comment|keyword|string/);
     });
   });
 });
