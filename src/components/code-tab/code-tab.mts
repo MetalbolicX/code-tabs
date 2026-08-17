@@ -4,6 +4,11 @@ const COPY_FEEDBACK_DURATION_MS = 1200;
 const PRISM_THEME_URL = "https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/themes/prism-tomorrow.min.css";
 
 import {
+  attachShadowRoot,
+  renderShadowTemplate,
+  syncDisabledFlag,
+} from "@/components/shared/shadow-template.mjs";
+import {
   encodeHtml,
   ensurePrismLanguage,
   extractCodeContent,
@@ -24,7 +29,7 @@ export class CodeTab extends HTMLElement {
    */
   constructor() {
     super();
-    this.attachShadow({ mode: "open" });
+    attachShadowRoot(this);
   }
 
   /**
@@ -325,14 +330,8 @@ export class CodeTab extends HTMLElement {
         <pre class="${lineNumbers}" data-line="${linesToHighlight}"><code class="language-none" data-prism-language="${language}">${code}</code></pre>
       </div>
     `;
-    this.shadowRoot?.replaceChildren();
-    /**
-     *
-     */
-    const fragment = document
-      .createRange()
-      .createContextualFragment(templateHTML);
-    this.shadowRoot?.appendChild(fragment);
+    if (!this.shadowRoot) return;
+    renderShadowTemplate(this.shadowRoot, templateHTML);
   }
 
   /**
@@ -376,10 +375,6 @@ export class CodeTab extends HTMLElement {
      *
      */
     const isDisabled = this.hasAttribute("disabled");
-    this.#copyButton.disabled = isDisabled;
-    this.#copyButton.setAttribute(
-      "aria-disabled",
-      isDisabled ? "true" : "false",
-    );
+    syncDisabledFlag(this.#copyButton, isDisabled);
   }
 }

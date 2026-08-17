@@ -1,6 +1,12 @@
 /**
  * <code-block> custom element - The container where <code-tab> elements reside.
  */
+import {
+  attachShadowRoot,
+  renderShadowTemplate,
+  syncDisabledFlag,
+} from "@/components/shared/shadow-template.mjs";
+
 export class CodeBlock extends HTMLElement {
   public static observedAttributes = ["disabled", "alignment"];
 
@@ -14,7 +20,7 @@ export class CodeBlock extends HTMLElement {
    */
   constructor() {
     super();
-    this.attachShadow({ mode: "open" });
+    attachShadowRoot(this);
   }
 
   /**
@@ -428,14 +434,7 @@ export class CodeBlock extends HTMLElement {
       </section>
     `;
 
-    this.shadowRoot.textContent = "";
-    /**
-     *
-     */
-    const fragment = document
-      .createRange()
-      .createContextualFragment(templateHTML);
-    this.shadowRoot.appendChild(fragment);
+    renderShadowTemplate(this.shadowRoot, templateHTML);
   }
 
   /**
@@ -476,8 +475,7 @@ export class CodeBlock extends HTMLElement {
           *
           */
     const tabButton of this.#tabButtons) {
-      tabButton.disabled = isDisabled;
-      tabButton.setAttribute("aria-disabled", isDisabled ? "true" : "false");
+      syncDisabledFlag(tabButton, isDisabled);
     }
 
     for (/**
