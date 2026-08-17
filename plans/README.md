@@ -22,7 +22,7 @@ this README is already tracked, so status-row updates to it can be committed.
 | 006 | Verify and fix the npm bundle's import.meta.glob dependency | P2 | S/M | 001 (independent of 003-005) | Investigation-first; SDD if architectural | DONE — glob replaced with static import map (21 grammars); dist artifact confirmed clean; 43 tests pass |
 | 007 | Invert the highlighter dependency behind a Highlighter port | P1 | M | 001-006 (merged) | Refactor-under-test (NOT strict TDD — behavior-preserving) | DONE |
 | 008 | Add the public registration and engine-swap API | P1 | M | 007 | STRICT TDD (red/green/refactor) | DONE — registerLanguage, setHighlighter, window.codeTabs exported; 54 tests; grammar map re-keyed by name; GrammarRegistry interface added |
-| 009 | Make CDN consumption actually resolve grammars | P1 | M-L | 007, 008 | Investigation-first (Phase A) + STRICT TDD (Phase B) | TODO |
+| 009 | Make CDN consumption actually resolve grammars | P1 | M-L | 007, 008 | Investigation-first (Phase A) + STRICT TDD (Phase B) | DONE — global Prism detection in adapter (globalThis.Prism !== PrismCore check); 2 working CDN recipes in README; 56 tests; A3: chunk-emission not viable (rolldown can't split runtime dynamic imports); A4: import-map fragile (Prism CDN files are classic scripts) |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
 
