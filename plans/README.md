@@ -12,7 +12,7 @@ starting, honor its STOP conditions, and update your row when done.
 | 001 | Restore verification gates and clean stale build config | P1 | S | — | Verification-only (no TDD/SDD) | DONE |
 | 002 | Add Vitest + happy-dom harness with characterization tests | P1 | M | 001 | Characterization (TDD enabler) | DONE |
 | 003 | Decompose the connectedCallback god methods and extract constants | P2 | M | 002 | Refactor-under-test (NOT strict TDD, no SDD) | DONE |
-| 004 | Extract the duplicated component patterns into shared helpers | P2 | M | 003 | Refactor-under-test (NOT strict TDD, no SDD) | TODO |
+| 004 | Extract the duplicated component patterns into shared helpers | P2 | M | 003 | Refactor-under-test (NOT strict TDD, no SDD) | DONE |
 | 005 | Add Prism theme fallback and failure surfacing | P2 | S | 002 (after 004 recommended) | STRICT TDD (red/green/refactor) | TODO |
 | 006 | Verify and fix the npm bundle's import.meta.glob dependency | P2 | S/M | 001 (independent of 003-005) | Investigation-first; SDD if architectural | TODO |
 
