@@ -38,150 +38,10 @@ export class CodeBlock extends HTMLElement {
   public connectedCallback(): void {
     if (!this.shadowRoot) return;
 
-    /**
-     *
-     */
-    const templateHTML = /*html*/ `
-      <style>
-        :host{
-          --tabs-border-color: rgb(81, 111, 132);
-          --tabs-bg-color: rgb(38, 52, 64);
-          --tabs-bg-active: rgb(38, 52, 64);
-          --tabs-label-active: rgb(230, 234, 238);
-          --tabs-label-inactive: rgb(108, 136, 153);
-          --tabs-accent: rgb(72, 199, 142);
-          display:block;
-          border:1px solid var(--tabs-border-color);
-          border-radius:4px;
-          background:var(--tabs-bg-color);
-          overflow:hidden;
-        }
-
-        .code-block{
-          display:block;
-          background:var(--tabs-bg-color);
-        }
-
-        .code-block__tablist{
-          display:flex;
-          align-items:center;
-          justify-content:flex-start;
-          overflow:auto;
-          border-bottom:1px solid var(--tabs-border-color);
-        }
-
-        :host([alignment="center"]) .code-block__tablist{
-          justify-content:center;
-        }
-
-        :host([alignment="right"]) .code-block__tablist{
-          justify-content:flex-end;
-        }
-
-        .code-block__tablist button{
-          appearance:none;
-          border:0;
-          border-right:1px solid var(--tabs-border-color);
-          border-top:2px solid transparent;
-          background:transparent;
-          padding:10px 16px;
-          color:var(--tabs-label-inactive);
-          font-family: inherit;
-          font-size:14px;
-          line-height:1.5;
-          cursor:pointer;
-          transition:color 120ms ease;
-        }
-
-        .code-block__tablist button:last-of-type{
-          border-right:0;
-        }
-
-        .code-block__tablist button[disabled]{
-          opacity:0.5;
-          cursor:not-allowed;
-        }
-
-        .code-block__tablist button[aria-selected="true"]{
-          border-top-color:var(--tabs-accent);
-          color:var(--tabs-label-active);
-          background:var(--tabs-bg-active);
-        }
-
-        .code-block__tablist button:hover:not([disabled]){
-          color:var(--tabs-label-active);
-        }
-
-        slot {
-          display:block;
-        }
-
-        ::slotted(code-tab){
-          display:block;
-        }
-
-        ::slotted(code-tab[hidden]){
-          display:none !important;
-        }
-      </style>
-      <section class="code-block">
-        <div class="code-block__tablist" role="tablist" aria-label="Code Example" aria-orientation="horizontal"></div>
-        <slot></slot>
-      </section>
-    `;
-
-    this.shadowRoot.textContent = "";
-    /**
-     *
-     */
-    const fragment = document
-      .createRange()
-      .createContextualFragment(templateHTML);
-    this.shadowRoot.appendChild(fragment);
-
-    /**
-     *
-     */
-    const tabList = this.shadowRoot.querySelector<HTMLDivElement>(
-      ".code-block__tablist",
-    );
-    this.#codeTabs = Array.from(this.querySelectorAll("code-tab"));
-    this.#tabButtons = [];
-    this.#tabList = tabList;
-
-    if (!tabList) return;
-    tabList.addEventListener("keydown", this.#onTabListKeyDown as (event: Event) => void);
-
-    for (/**
-          *
-          */
-    const [i, individualCodeTab] of this.#codeTabs.entries()) {
-      /**
-       *
-       */
-      const buttonLabel = individualCodeTab.getAttribute("data-label") ?? "";
-
-      individualCodeTab.setAttribute("aria-labelledby", `tab-${i}`);
-      individualCodeTab.setAttribute("id", `tabPanel-${i}`);
-      individualCodeTab.setAttribute("role", "tabpanel");
-
-      /**
-       *
-       */
-      const tabButton = document.createElement("button");
-      tabButton.setAttribute("role", "tab");
-      tabButton.id = `tab-${i}`;
-      tabButton.setAttribute("aria-controls", `tabPanel-${i}`);
-      tabButton.setAttribute("data-index", `${i}`);
-      tabButton.textContent = buttonLabel;
-      tabButton.addEventListener("click", this.#onTabButtonClick);
-
-      tabList.appendChild(tabButton);
-      this.#tabButtons = [...this.#tabButtons, tabButton];
-    }
-
-    this.#activeTabIndex = 0;
-    this.#syncDisabledState();
+    this.#renderTemplate();
+    this.#collectCodeTabs();
+    this.#createTabButtons();
+    this.#bindEvents();
     this.#renderTabState();
   }
 
@@ -219,6 +79,92 @@ export class CodeBlock extends HTMLElement {
 
     this.#activeTabIndex = index;
     this.#renderTabState();
+  }
+
+  /**
+   * Binds event listeners to tab-related elements.
+   * Attaches keydown listener to the tablist and click listeners to tab buttons.
+   * Also synchronizes the disabled state across all tab controls.
+   *
+   * @private
+   * @returns void
+   */
+  #bindEvents(): void {
+    if (!this.#tabList) return;
+
+    this.#tabList.addEventListener("keydown", this.#onTabListKeyDown as (event: Event) => void);
+
+    for (/**
+          *
+          */
+    const tabButton of this.#tabButtons) {
+      tabButton.addEventListener("click", this.#onTabButtonClick);
+    }
+
+    this.#syncDisabledState();
+  }
+
+  /**
+   * Collects references to slotted code-tab children and the tablist container.
+   * Queries the shadow DOM for the tablist element and stores references to
+   * code-tab children and initializes the tab buttons array.
+   *
+   * @private
+   * @returns void
+   */
+  #collectCodeTabs(): void {
+    if (!this.shadowRoot) return;
+
+    /**
+     *
+     */
+    const tabList = this.shadowRoot.querySelector<HTMLDivElement>(
+      ".code-block__tablist",
+    );
+    this.#codeTabs = Array.from(this.querySelectorAll("code-tab"));
+    this.#tabButtons = [];
+    this.#tabList = tabList;
+  }
+
+  /**
+   * Creates and appends tab buttons for each code-tab child element.
+   * Sets up accessibility attributes on both the buttons and their associated
+   * code-tab panels. Skips processing if no tabList reference is available.
+   *
+   * @private
+   * @returns void
+   */
+  #createTabButtons(): void {
+    if (!this.#tabList) return;
+
+    for (/**
+          *
+          */
+    const [i, individualCodeTab] of this.#codeTabs.entries()) {
+      /**
+       *
+       */
+      const buttonLabel = individualCodeTab.getAttribute("data-label") ?? "";
+
+      individualCodeTab.setAttribute("aria-labelledby", `tab-${i}`);
+      individualCodeTab.setAttribute("id", `tabPanel-${i}`);
+      individualCodeTab.setAttribute("role", "tabpanel");
+
+      /**
+       *
+       */
+      const tabButton = document.createElement("button");
+      tabButton.setAttribute("role", "tab");
+      tabButton.id = `tab-${i}`;
+      tabButton.setAttribute("aria-controls", `tabPanel-${i}`);
+      tabButton.setAttribute("data-index", `${i}`);
+      tabButton.textContent = buttonLabel;
+
+      this.#tabList.appendChild(tabButton);
+      this.#tabButtons = [...this.#tabButtons, tabButton];
+    }
+
+    this.#activeTabIndex = 0;
   }
 
   /**
@@ -378,6 +324,118 @@ export class CodeBlock extends HTMLElement {
       codeTab.hidden = !isSelected;
       codeTab.style.display = isSelected ? "block" : "none";
     }
+  }
+
+  /**
+   * Builds and injects the component's shadow DOM template.
+   * Creates the tablist structure, styles, and slot for code-tab children.
+   *
+   * @private
+   * @returns void
+   */
+  #renderTemplate(): void {
+    if (!this.shadowRoot) return;
+
+    /**
+     *
+     */
+    const templateHTML = /*html*/ `
+      <style>
+        :host{
+          --tabs-border-color: rgb(81, 111, 132);
+          --tabs-bg-color: rgb(38, 52, 64);
+          --tabs-bg-active: rgb(38, 52, 64);
+          --tabs-label-active: rgb(230, 234, 238);
+          --tabs-label-inactive: rgb(108, 136, 153);
+          --tabs-accent: rgb(72, 199, 142);
+          display:block;
+          border:1px solid var(--tabs-border-color);
+          border-radius:4px;
+          background:var(--tabs-bg-color);
+          overflow:hidden;
+        }
+
+        .code-block{
+          display:block;
+          background:var(--tabs-bg-color);
+        }
+
+        .code-block__tablist{
+          display:flex;
+          align-items:center;
+          justify-content:flex-start;
+          overflow:auto;
+          border-bottom:1px solid var(--tabs-border-color);
+        }
+
+        :host([alignment="center"]) .code-block__tablist{
+          justify-content:center;
+        }
+
+        :host([alignment="right"]) .code-block__tablist{
+          justify-content:flex-end;
+        }
+
+        .code-block__tablist button{
+          appearance:none;
+          border:0;
+          border-right:1px solid var(--tabs-border-color);
+          border-top:2px solid transparent;
+          background:transparent;
+          padding:10px 16px;
+          color:var(--tabs-label-inactive);
+          font-family: inherit;
+          font-size:14px;
+          line-height:1.5;
+          cursor:pointer;
+          transition:color 120ms ease;
+        }
+
+        .code-block__tablist button:last-of-type{
+          border-right:0;
+        }
+
+        .code-block__tablist button[disabled]{
+          opacity:0.5;
+          cursor:not-allowed;
+        }
+
+        .code-block__tablist button[aria-selected="true"]{
+          border-top-color:var(--tabs-accent);
+          color:var(--tabs-label-active);
+          background:var(--tabs-bg-active);
+        }
+
+        .code-block__tablist button:hover:not([disabled]){
+          color:var(--tabs-label-active);
+        }
+
+        slot {
+          display:block;
+        }
+
+        ::slotted(code-tab){
+          display:block;
+        }
+
+        ::slotted(code-tab[hidden]){
+          display:none !important;
+        }
+      </style>
+      <section class="code-block">
+        <div class="code-block__tablist" role="tablist" aria-label="Code Example" aria-orientation="horizontal"></div>
+        <slot></slot>
+      </section>
+    `;
+
+    this.shadowRoot.textContent = "";
+    /**
+     *
+     */
+    const fragment = document
+      .createRange()
+      .createContextualFragment(templateHTML);
+    this.shadowRoot.appendChild(fragment);
   }
 
   /**
