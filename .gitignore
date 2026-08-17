@@ -159,6 +159,9 @@ dist
 # Planner output
 plans/
 
+# AI telemetry
+.atl/
+
 # For elm language
 /elm-stuff
 # Plop generator
