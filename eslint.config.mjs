@@ -57,7 +57,7 @@ export default tseslint.config(
       // Supports kebab-case and name.type.extension (e.g., user.route.ts)
       "unicorn/filename-case": [
         "error",
-        { "case": "kebabCase", "ignore": [/^[a-z0-9-]+(\.[a-z0-9-]+)*$/u] },
+        { case: "kebabCase", ignore: ["^.*\\.test\\.mts$", "^.*\\.d\\.ts$"] },
       ],
       
       "@typescript-eslint/naming-convention": [
