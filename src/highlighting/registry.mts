@@ -2,7 +2,7 @@ import type { Highlighter } from "@/highlighting/port.mjs";
 
 import { prismAdapter } from "@/highlighting/adapters/prism-adapter.mjs";
 
-const activeHighlighter: Highlighter = prismAdapter;
+let activeHighlighter: Highlighter = prismAdapter;
 
 /**
  * Returns the active highlighter (Prism by default).
