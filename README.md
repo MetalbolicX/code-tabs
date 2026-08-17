@@ -94,6 +94,60 @@ Each `<code-tab>` must host a single `<template>` child. The component runs `ext
 - Listen for attribute changes (`alignment`, `disabled`) if you need to mirror the state in external controls.
 - Inspect `codeTabElement.getAttribute("data-prism-supported")` to decide whether to render an additional warning or styling for unsupported languages.
 
+## Extending
+
+### Adding grammars at runtime
+
+The library ships with 21 pre-bundled Prism grammars. To add languages outside that set, call `registerLanguage` with a lazy import thunk:
+
+```javascript
+// npm-style import (bundle must include or resolve the path)
+import { registerLanguage } from "code-tabs";
+registerLanguage("elixir", () => import("prismjs/components/prism-elixir.min.js"));
+
+// CDN-style import (works in environments that support URL imports)
+registerLanguage(
+  "elixir",
+  () => import("https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-elixir.min.js")
+);
+```
+
+### Swapping the highlighting engine
+
+`setHighlighter` replaces the active engine at runtime. The replacement must satisfy the `Highlighter` port:
+
+```javascript
+import { setHighlighter } from "code-tabs";
+
+const highlight.jsAdapter = {
+  highlight(code, lang) {
+    // your hljs highlight call
+    return hljs.highlight(code, { language: lang }).value;
+  },
+  themeUrl: null,
+  createFallbackStyle() {
+    return null;
+  },
+};
+
+setHighlighter(highlight.jsAdapter);
+```
+
+Note: the adapter must assign the `language-<name>` class on the `<code>` element itself.
+
+### Script-tag / UMD consumers
+
+For `<script>` tags without ES module support, the same two functions are available on `window.codeTabs`:
+
+```html
+<script type="module">
+  import "code-tabs";
+  window.codeTabs.registerLanguage("elixir", () =>
+    import("https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-elixir.min.js")
+  );
+</script>
+```
+
 ## Features
 
 1. Accessible tab handling with keyboard support, `aria-*` roles, focus management, and guard rails for the disabled state.
