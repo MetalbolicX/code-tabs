@@ -37,6 +37,122 @@ export class CodeTab extends HTMLElement {
    *
    */
   public connectedCallback(): void {
+    this.#renderTemplate();
+    this.#cacheDomReferences();
+    this.#bindEvents();
+    void this.#applyPrismHighlighting();
+  }
+
+  /**
+   
+  /**
+   *
+   */
+  public disconnectedCallback(): void {
+    this.#copyButton?.removeEventListener("click", () => {
+      void this.#onCopyCode();
+    });
+    if (this.#copyFeedbackTimer !== null) {
+      clearTimeout(this.#copyFeedbackTimer);
+    }
+  }
+
+  /**
+   * Loads the Prism grammar requested via `data-language` and applies syntax highlighting.
+   * Falls back to plain text (`language-none`) when Prism has no component for the language.
+   */
+  async #applyPrismHighlighting(): Promise<void> {
+    /**
+     *
+     */
+    const shadowRoot = this.shadowRoot;
+    if (!shadowRoot) return;
+
+    /**
+     *
+     */
+    const codeElement = shadowRoot.querySelector<HTMLElement>("code[data-prism-language]");
+    if (!codeElement) return;
+
+    /**
+     *
+     */
+    const prismLanguage = codeElement.getAttribute("data-prism-language") ?? "none";
+    /**
+     *
+     */
+    const prismLoadResult = await ensurePrismLanguage(prismLanguage);
+
+    if (!this.isConnected) return;
+
+    if (prismLoadResult === "loaded") {
+      codeElement.className = `language-${prismLanguage}`;
+      this.setAttribute("data-prism-supported", "true");
+    } else {
+      codeElement.className = "language-none";
+      this.setAttribute("data-prism-supported", "false");
+    }
+
+     
+     (Prism as unknown as { highlightAllUnder: (node: Node) => void }).highlightAllUnder(shadowRoot);
+  }
+
+  /**
+   * Binds event listeners to cached DOM elements.
+   * Attaches a click listener to the copy button that triggers the copy handler.
+   *
+   * @private
+   * @returns void
+   */
+  #bindEvents(): void {
+    this.#copyButton?.addEventListener("click", () => {
+      void this.#onCopyCode();
+    });
+    this.#syncDisabledState();
+  }
+
+  /**
+   * Caches references to frequently accessed DOM elements.
+   * Queries the shadow DOM for the copy button and assigns it to the private field.
+   *
+   * @private
+   * @returns void
+   */
+  #cacheDomReferences(): void {
+    this.#copyButton =
+      this.shadowRoot?.querySelector(".code-snippet__copy") ?? null;
+  }
+
+  /**
+   * Attempts to copy the component's code to the system clipboard and updates the copy button label.
+   * @description
+   * No-op if the internal copy button reference is missing or the host element has the "disabled" attribute.
+   * Uses the Clipboard API (navigator.clipboard.writeText). On success the copy label is set to "Copied";
+   * on failure the label is set to "Copy failed". Errors from the Clipboard API are caught and handled internally.
+   *
+   * @private
+   * @returns Promise<void> Resolves when the copy attempt and label update have completed.
+   */
+  #onCopyCode = async (): Promise<void> => {
+    if (!this.#copyButton) return;
+    if (this.hasAttribute("disabled")) return;
+    try {
+      await navigator.clipboard.writeText(this.#codeToCopy);
+      this.#setCopyLabel("Copied");
+    } catch {
+      this.#setCopyLabel("Copy failed");
+    }
+  };
+
+  /**
+   * Builds the component's shadow DOM template and injects it into the shadow root.
+   * Parses all relevant attributes, constructs the HTML template with Prism theme link,
+   * and appends the resulting fragment to the shadow root.
+   *
+   * @private
+   * @returns void
+   */
+  #renderTemplate(): void {
     /**
      *
      */
@@ -214,89 +330,7 @@ export class CodeTab extends HTMLElement {
       .createRange()
       .createContextualFragment(templateHTML);
     this.shadowRoot?.appendChild(fragment);
-
-    this.#copyButton =
-      this.shadowRoot?.querySelector(".code-snippet__copy") ?? null;
-    this.#copyButton?.addEventListener("click", () => {
-      void this.#onCopyCode();
-    });
-    this.#syncDisabledState();
-
-    void this.#applyPrismHighlighting();
   }
-
-  /**
-   *
-   */
-  public disconnectedCallback(): void {
-    this.#copyButton?.removeEventListener("click", () => {
-      void this.#onCopyCode();
-    });
-    if (this.#copyFeedbackTimer !== null) {
-      clearTimeout(this.#copyFeedbackTimer);
-    }
-  }
-
-  /**
-   * Loads the Prism grammar requested via `data-language` and applies syntax highlighting.
-   * Falls back to plain text (`language-none`) when Prism has no component for the language.
-   */
-  async #applyPrismHighlighting(): Promise<void> {
-    /**
-     *
-     */
-    const shadowRoot = this.shadowRoot;
-    if (!shadowRoot) return;
-
-    /**
-     *
-     */
-    const codeElement = shadowRoot.querySelector<HTMLElement>("code[data-prism-language]");
-    if (!codeElement) return;
-
-    /**
-     *
-     */
-    const prismLanguage = codeElement.getAttribute("data-prism-language") ?? "none";
-    /**
-     *
-     */
-    const prismLoadResult = await ensurePrismLanguage(prismLanguage);
-
-    if (!this.isConnected) return;
-
-    if (prismLoadResult === "loaded") {
-      codeElement.className = `language-${prismLanguage}`;
-      this.setAttribute("data-prism-supported", "true");
-    } else {
-      codeElement.className = "language-none";
-      this.setAttribute("data-prism-supported", "false");
-    }
-
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-call
-    (Prism as unknown as { highlightAllUnder: (node: Node) => void }).highlightAllUnder(shadowRoot);
-  }
-
-  /**
-   * Attempts to copy the component's code to the system clipboard and updates the copy button label.
-   * @description
-   * No-op if the internal copy button reference is missing or the host element has the "disabled" attribute.
-   * Uses the Clipboard API (navigator.clipboard.writeText). On success the copy label is set to "Copied";
-   * on failure the label is set to "Copy failed". Errors from the Clipboard API are caught and handled internally.
-   *
-   * @private
-   * @returns Promise<void> Resolves when the copy attempt and label update have completed.
-   */
-  #onCopyCode = async (): Promise<void> => {
-    if (!this.#copyButton) return;
-    if (this.hasAttribute("disabled")) return;
-    try {
-      await navigator.clipboard.writeText(this.#codeToCopy);
-      this.#setCopyLabel("Copied");
-    } catch {
-      this.#setCopyLabel("Copy failed");
-    }
-  };
 
   /**
    * Update the copy button's tooltip to the provided label and schedule it to revert to the default.
