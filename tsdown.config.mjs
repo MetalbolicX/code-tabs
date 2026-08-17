@@ -6,14 +6,11 @@ export default defineConfig({
   platform: "browser",
   minify: true,
   dts: true,
-  noExternal: "tipviz",
+
   tsconfig: true,
   outDir: "./dist",
   fixedExtension: true,
   outputOptions: {
-    name: "TimeViz",
-    globals: {
-      d3: "d3",
-    },
+    name: "CodeTabs",
   },
 });

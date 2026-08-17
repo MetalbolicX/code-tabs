@@ -5,10 +5,6 @@ import {
   extractCodeContent,
 } from "@/utils/index.mjs";
 
-// declare const Prism: {
-//   highlightAllUnder: (element: ShadowRoot | HTMLElement) => void;
-// };
-
 /**
  * <code-tab> element for displaying individual language blocks.
  */
