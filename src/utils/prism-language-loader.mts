@@ -104,9 +104,9 @@ const loadingLanguages = new Set<string>();
 /**
  * Static import map for Prism grammar components — replaces `import.meta.glob`.
  *
- * Each entry is a lazy () => import("...") thunk. The keys must match the exact
- * module paths used at runtime in `loadPrismComponent` (e.g.
- * `/node_modules/prismjs/components/prism-typescript.min.js`).
+ * Each entry is a lazy () => import("...") thunk. Keys are canonical Prism
+ * grammar names (e.g. "typescript", "python"). `loadPrismComponent` looks up
+ * by resolved language name directly.
  *
  * The 21 grammars here cover the most commonly-used languages for a code-snippet
  * library. This is a deliberate committed-support surface: languages outside this
@@ -114,34 +114,48 @@ const loadingLanguages = new Set<string>();
  * uses, and matches the glob's effective key set from the original
  * `import.meta.glob("/node_modules/prismjs/components/prism-*.min.js")`.
  *
- * Keys are intentionally not camelCase (they are file paths), so
+ * Keys are intentionally not camelCase (they are grammar names), so
  * naming-convention and sort-objects are disabled for this object.
  */
 /* eslint-disable perfectionist/sort-objects, @typescript-eslint/naming-convention */
 const prismComponentLoaders: Record<string, () => Promise<unknown>> = {
-  "/node_modules/prismjs/components/prism-markup.min.js": () => import("prismjs/components/prism-markup.min.js"),
-  "/node_modules/prismjs/components/prism-css.min.js": () => import("prismjs/components/prism-css.min.js"),
-  "/node_modules/prismjs/components/prism-clike.min.js": () => import("prismjs/components/prism-clike.min.js"),
-  "/node_modules/prismjs/components/prism-javascript.min.js": () => import("prismjs/components/prism-javascript.min.js"),
-  "/node_modules/prismjs/components/prism-typescript.min.js": () => import("prismjs/components/prism-typescript.min.js"),
-  "/node_modules/prismjs/components/prism-jsx.min.js": () => import("prismjs/components/prism-jsx.min.js"),
-  "/node_modules/prismjs/components/prism-tsx.min.js": () => import("prismjs/components/prism-tsx.min.js"),
-  "/node_modules/prismjs/components/prism-json.min.js": () => import("prismjs/components/prism-json.min.js"),
-  "/node_modules/prismjs/components/prism-yaml.min.js": () => import("prismjs/components/prism-yaml.min.js"),
-  "/node_modules/prismjs/components/prism-python.min.js": () => import("prismjs/components/prism-python.min.js"),
-  "/node_modules/prismjs/components/prism-java.min.js": () => import("prismjs/components/prism-java.min.js"),
-  "/node_modules/prismjs/components/prism-c.min.js": () => import("prismjs/components/prism-c.min.js"),
-  "/node_modules/prismjs/components/prism-cpp.min.js": () => import("prismjs/components/prism-cpp.min.js"),
-  "/node_modules/prismjs/components/prism-csharp.min.js": () => import("prismjs/components/prism-csharp.min.js"),
-  "/node_modules/prismjs/components/prism-go.min.js": () => import("prismjs/components/prism-go.min.js"),
-  "/node_modules/prismjs/components/prism-rust.min.js": () => import("prismjs/components/prism-rust.min.js"),
-  "/node_modules/prismjs/components/prism-ruby.min.js": () => import("prismjs/components/prism-ruby.min.js"),
-  "/node_modules/prismjs/components/prism-php.min.js": () => import("prismjs/components/prism-php.min.js"),
-  "/node_modules/prismjs/components/prism-sql.min.js": () => import("prismjs/components/prism-sql.min.js"),
-  "/node_modules/prismjs/components/prism-bash.min.js": () => import("prismjs/components/prism-bash.min.js"),
-  "/node_modules/prismjs/components/prism-markdown.min.js": () => import("prismjs/components/prism-markdown.min.js"),
+  markup: () => import("prismjs/components/prism-markup.min.js"),
+  css: () => import("prismjs/components/prism-css.min.js"),
+  clike: () => import("prismjs/components/prism-clike.min.js"),
+  javascript: () => import("prismjs/components/prism-javascript.min.js"),
+  typescript: () => import("prismjs/components/prism-typescript.min.js"),
+  jsx: () => import("prismjs/components/prism-jsx.min.js"),
+  tsx: () => import("prismjs/components/prism-tsx.min.js"),
+  json: () => import("prismjs/components/prism-json.min.js"),
+  yaml: () => import("prismjs/components/prism-yaml.min.js"),
+  python: () => import("prismjs/components/prism-python.min.js"),
+  java: () => import("prismjs/components/prism-java.min.js"),
+  c: () => import("prismjs/components/prism-c.min.js"),
+  cpp: () => import("prismjs/components/prism-cpp.min.js"),
+  csharp: () => import("prismjs/components/prism-csharp.min.js"),
+  go: () => import("prismjs/components/prism-go.min.js"),
+  rust: () => import("prismjs/components/prism-rust.min.js"),
+  ruby: () => import("prismjs/components/prism-ruby.min.js"),
+  php: () => import("prismjs/components/prism-php.min.js"),
+  sql: () => import("prismjs/components/prism-sql.min.js"),
+  bash: () => import("prismjs/components/prism-bash.min.js"),
+  markdown: () => import("prismjs/components/prism-markdown.min.js"),
 };
 /* eslint-enable perfectionist/sort-objects, @typescript-eslint/naming-convention */
+
+/**
+ * Registers a loader thunk for a Prism grammar not shipped in the static map.
+ * @param language - Canonical grammar name (e.g. "elixir"); also matched after alias resolution.
+ * @param loader - Lazy import thunk, e.g. `() => import("prismjs/components/prism-elixir.min.js")`.
+ */
+export const registerPrismGrammar = (language: string, loader: () => Promise<unknown>): void => {
+  if (typeof language !== "string" || language.length === 0) {
+    console.warn("[code-tabs] registerLanguage ignored: name must be a non-empty string.");
+    return;
+  }
+  prismComponentLoaders[language] = loader;
+  unsupportedLanguages.delete(language);
+};
 
 /**
  *
@@ -150,11 +164,7 @@ const loadPrismComponent = async (resolvedLanguage: string): Promise<boolean> =>
   /**
    *
    */
-  const modulePath = `/node_modules/prismjs/components/prism-${resolvedLanguage}.min.js`;
-  /**
-   *
-   */
-  const importComponent = prismComponentLoaders[modulePath] as (() => Promise<unknown>) | undefined;
+  const importComponent = prismComponentLoaders[resolvedLanguage] as (() => Promise<unknown>) | undefined;
   if (!importComponent) return false;
 
   await importComponent();
