@@ -1,0 +1,45 @@
+/**
+ * Engine-agnostic syntax highlighting contract. Components depend on this
+ * interface, never on a concrete engine.
+ */
+export interface Highlighter {
+  /**
+   * Minimal fallback <style> injected when themeUrl fails to load; null means no fallback exists.
+   */
+  createFallbackStyle(): HTMLStyleElement | null;
+  /**
+   * Ensures the grammar is available, assigns the language class to codeElement,
+   * and highlights the root subtree. Never throws; failures resolve as "unsupported".
+   */
+  highlight(request: HighlightRequest): Promise<HighlightOutcome>;
+  /**
+   * Absolute URL of the engine theme stylesheet, or null when the engine styles inline
+   * (no <link> is injected).
+   */
+  readonly themeUrl: null | string;
+}
+
+/**
+ * Outcome of a highlight request; "highlighted" means the grammar resolved and markup was produced.
+ */
+export type HighlightOutcome = "highlighted" | "unsupported";
+
+/**
+ * Everything the highlighter needs to colorize one <code-tab> instance.
+ */
+export interface HighlightRequest {
+  /**
+   * The <code> element; the highlighter assigns its own language class
+   * ("language-<language>" on success, "language-none" on unsupported).
+   */
+  readonly codeElement: HTMLElement;
+  /**
+   * Language identifier as written by the component (already lowercased, HubL pre-mapped to jinja2).
+   * Used verbatim in the success class name.
+   */
+  readonly language: string;
+  /**
+   * Shadow root whose subtree gets highlighted after the class assignment.
+   */
+  readonly root: ShadowRoot;
+}

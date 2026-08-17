@@ -1,22 +1,16 @@
-import Prism from "prismjs";
-
 /**
  *
  */
 const COPY_FEEDBACK_DURATION_MS = 1200;
-/**
- *
- */
-const PRISM_THEME_URL = "https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/themes/prism-tomorrow.min.css";
 
 import {
   attachShadowRoot,
   renderShadowTemplate,
   syncDisabledFlag,
 } from "@/components/shared/shadow-template.mjs";
+import { getHighlighter } from "@/highlighting/registry.mjs";
 import {
   encodeHtml,
-  ensurePrismLanguage,
   extractCodeContent,
 } from "@/utils/index.mjs";
 
@@ -28,7 +22,7 @@ import {
  *   `detail: { language: string }`.
  *
  * @attribute highlight-state - Reflects grammar loading state: `"pending"` while
- *   `#applyPrismHighlighting` is running, then `"loaded"` if the grammar loaded
+ *   `#applyHighlighting` is running, then `"loaded"` if the grammar loaded
  *   successfully or `"unsupported"` if no Prism component exists for the language.
  */
 export class CodeTab extends HTMLElement {
@@ -62,7 +56,7 @@ export class CodeTab extends HTMLElement {
     this.#renderTemplate();
     this.#cacheDomReferences();
     this.#bindEvents();
-    void this.#applyPrismHighlighting();
+    void this.#applyHighlighting();
   }
 
   /**
@@ -83,7 +77,7 @@ export class CodeTab extends HTMLElement {
    * Loads the Prism grammar requested via `data-language` and applies syntax highlighting.
    * Falls back to plain text (`language-none`) when Prism has no component for the language.
    */
-  async #applyPrismHighlighting(): Promise<void> {
+  async #applyHighlighting(): Promise<void> {
     /**
      *
      */
@@ -102,19 +96,17 @@ export class CodeTab extends HTMLElement {
      *
      */
     const prismLanguage = codeElement.getAttribute("data-prism-language") ?? "none";
-    /**
-     *
-     */
-    const prismLoadResult = await ensurePrismLanguage(prismLanguage);
-
+    const highlighter = getHighlighter();
+    const outcome = await highlighter.highlight({
+      codeElement,
+      language: prismLanguage,
+      root: shadowRoot,
+    });
     if (!this.isConnected) return;
-
-    if (prismLoadResult === "loaded") {
-      codeElement.className = `language-${prismLanguage}`;
+    if (outcome === "highlighted") {
       this.setAttribute("data-prism-supported", "true");
       this.setAttribute("highlight-state", "loaded");
     } else {
-      codeElement.className = "language-none";
       this.setAttribute("data-prism-supported", "false");
       this.setAttribute("highlight-state", "unsupported");
       this.dispatchEvent(
@@ -125,9 +117,6 @@ export class CodeTab extends HTMLElement {
         }),
       );
     }
-
-     
-     (Prism as unknown as { highlightAllUnder: (node: Node) => void }).highlightAllUnder(shadowRoot);
   }
 
   /**
@@ -173,12 +162,8 @@ export class CodeTab extends HTMLElement {
       () => {
         if (fallbackInjected) return;
         fallbackInjected = true;
-        /**
-         *
-         */
-        const fallbackStyle = document.createElement("style");
-        fallbackStyle.setAttribute("data-prism-fallback", "");
-        fallbackStyle.textContent = String.raw`:root{--prism-comment:#6a9955;--prism-string:#ce9178;--prism-keyword:#569cd6}:host code[class*=language-],:host pre[class*=language-]{color:#d4d4d4}:host .token.comment{color:var(--prism-comment)}:host .token.string{color:var(--prism-string)}:host .token.keyword{color:var(--prism-keyword)}`;
+        const fallbackStyle = getHighlighter().createFallbackStyle();
+        if (!fallbackStyle) return;
         shadowRoot.appendChild(fallbackStyle);
       },
       { once: true },
@@ -262,8 +247,12 @@ export class CodeTab extends HTMLElement {
     /**
      *
      */
+    const highlighter = getHighlighter();
+    const themeLink = highlighter.themeUrl
+      ? `<link rel="stylesheet" href="${highlighter.themeUrl}" />`
+      : "";
     const templateHTML = /*html*/ `
-      <link rel="stylesheet" href="${PRISM_THEME_URL}" />
+      ${themeLink}
       <style>
         :host {
           display:block;
