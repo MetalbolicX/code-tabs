@@ -5,6 +5,16 @@ import type { Highlighter, GrammarRegistry } from "@/highlighting/port.mjs";
 import { ensurePrismLanguage, registerPrismGrammar } from "@/utils/prism-language-loader.mjs";
 
 /**
+ * Minimal structural type for a consumer-supplied global Prism instance.
+ * Covers the surface area this adapter uses; avoids a hard dependency on
+ * prismjs types in the browser global scope.
+ */
+interface PrismGlobal {
+  languages: Record<string, unknown>;
+  highlightAllUnder: (node: Node) => void;
+}
+
+/**
  * Theme URL for the Prism Tomorrow Night theme.
  */
 const PRISM_THEME_URL = "https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/themes/prism-tomorrow.min.css";
@@ -31,6 +41,25 @@ const prismAdapter: Highlighter & GrammarRegistry = {
   },
 
   async highlight(request) {
+    /**
+     * Prefer a consumer-supplied global Prism (e.g. from a CDN script tag).
+     * Skip this path when globalThis.Prism is the same object as our bundled
+     * import — that case must use the bundled loader so existing tests and
+     * the normal npm path behave correctly.
+     * When the official autoloader plugin is present, highlightAllUnder
+     * triggers grammar loading on demand, so even an "unsupported" early
+     * return is correct only when no autoloader is configured.
+     */
+    const globalPrism = (globalThis as { Prism?: PrismGlobal | undefined }).Prism;
+    if (globalPrism && globalPrism !== PrismCore) {
+      const resolvedAvailable = Boolean(globalPrism.languages?.[request.language]);
+      request.codeElement.className = resolvedAvailable
+        ? `language-${request.language}`
+        : "language-none";
+      globalPrism.highlightAllUnder(request.root);
+      return resolvedAvailable ? "highlighted" : "unsupported";
+    }
+
     try {
       const result = await ensurePrismLanguage(request.language);
       if (result === "loaded") {
