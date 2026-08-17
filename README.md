@@ -41,15 +41,44 @@ The entrypoint also calls `injectEditorStyles()` so page editors render a readab
 
 ## CDN Usage
 
-You can also drop the prebuilt bundle in any page:
+### Using from a CDN
+
+The prebuilt ESM bundle can be loaded directly in the browser. Two working recipes are available:
+
+#### Recipe 1 — Global Prism + autoloader (recommended for script-tag users)
+
+Load Prism core and the official autoloader plugin from CDN, then import `code-tabs`. The component detects `window.Prism` and uses it for every language the autoloader fetches — no import-map required.
 
 ```html
+<!-- Load Prism core and autoloader from jsDelivr -->
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/prism.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/plugins/autoloader/prism-autoloader.min.js" data-autoloader-path="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/"></script>
+
+<!-- Import code-tabs as an ES module -->
 <script type="module">
   import "https://cdn.jsdelivr.net/npm/code-tabs@latest/dist/index.mjs";
 </script>
 ```
 
-Because the CDN bundle still relies on the `prismjs` runtime and dynamically imports Prism components, you should also load a Prism theme (the component injects the Tomorrow theme) and make sure your build system or hosting platform supports dynamic imports if you rely on additional languages.
+#### Recipe 2 — `registerLanguage` with URL imports (ESM-only, no global Prism)
+
+Use `registerLanguage` with explicit jsDelivr URL imports. Works in environments that support dynamic `import()` from absolute URLs. Does not require or use a global `window.Prism`.
+
+```html
+<script type="module">
+  import "https://cdn.jsdelivr.net/npm/code-tabs@latest/dist/index.mjs";
+  import { registerLanguage } from "https://cdn.jsdelivr.net/npm/code-tabs@latest/dist/index.mjs";
+
+  registerLanguage(
+    "elixir",
+    () => import("https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-elixir.min.js")
+  );
+</script>
+```
+
+#### Grammar chunks
+
+Grammar chunks are not shipped in the bundle. Use Recipe 1 (autoloader) or Recipe 2 (explicit `registerLanguage`) to load grammars at runtime.
 
 ## Usage
 

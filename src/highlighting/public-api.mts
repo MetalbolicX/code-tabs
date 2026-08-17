@@ -1,6 +1,5 @@
 import type { GrammarRegistry } from "@/highlighting/port.mjs";
 
-import { prismAdapter } from "@/highlighting/adapters/prism-adapter.mjs";
 import { getHighlighter, setHighlighter } from "@/highlighting/registry.mjs";
 
 /**
@@ -9,10 +8,19 @@ import { getHighlighter, setHighlighter } from "@/highlighting/registry.mjs";
  * @param loader - Lazy import thunk; for CDN use a URL import, e.g.
  *   `() => import("https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-elixir.min.js")`.
  */
-export const registerLanguage = (language: string, loader: () => Promise<unknown>): void => {
+export /**
+        *
+        */
+const registerLanguage = (language: string, loader: () => Promise<unknown>): void => {
+  /**
+   *
+   */
   const registry = getHighlighter() as Partial<GrammarRegistry>;
-  registry.registerGrammar?.(language, loader) ??
+  if (registry.registerGrammar) {
+    registry.registerGrammar(language, loader);
+  } else {
     console.warn("[code-tabs] active highlighter does not support grammar registration.");
+  }
 };
 
 export { getHighlighter, setHighlighter };
