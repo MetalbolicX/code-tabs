@@ -124,4 +124,14 @@ describe("ensurePrismLanguage", () => {
   it("does not throw for an unsupported language", async () => {
     await expect(ensurePrismLanguage("nonexistent-lang-12345")).resolves.toBe("unsupported");
   });
+
+  it('returns "loaded" for typescript (static grammar import map)', async () => {
+    /**
+     * With a static import map (replacing import.meta.glob), the typescript
+     * grammar loader is a plain () => import("prismjs/components/prism-typescript.min.js")
+     * function — testable under Vitest without a Vite runtime.
+     */
+    const result = await ensurePrismLanguage("typescript");
+    expect(result).toBe("loaded");
+  });
 });
