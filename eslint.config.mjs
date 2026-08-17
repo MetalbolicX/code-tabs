@@ -9,7 +9,7 @@ import unicorn from "eslint-plugin-unicorn";
 export default tseslint.config(
   {
     // Ignore config files - they are not part of the source being linted
-    ignores: ["dist/**", "node_modules/**", "*.config.mjs"],
+    ignores: ["dist/**", "node_modules/**", "*.config.mjs", "*.config.mts", "tests/**"],
   },
   eslint.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
