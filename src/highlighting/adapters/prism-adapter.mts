@@ -11,7 +11,6 @@ import { ensurePrismLanguage, registerPrismGrammar } from "@/utils/prism-languag
  */
 interface PrismGlobal {
   highlightAllUnder: (node: Node) => void;
-  highlightElement: (element: Element) => void;
   languages: Record<string, unknown>;
 }
 
@@ -46,40 +45,31 @@ const prismAdapter: GrammarRegistry & Highlighter = {
      * Skip this path when globalThis.Prism is the same object as our bundled
      * import — that case must use the bundled loader so existing tests and
      * the normal npm path behave correctly.
-     * When the official autoloader plugin is present, highlightAllUnder
-     * triggers grammar loading on demand, so even an "unsupported" early
-     * return is correct only when no autoloader is configured.
      */
     const globalPrism = (globalThis as { Prism?: PrismGlobal | undefined }).Prism;
     if (globalPrism && globalPrism !== PrismCore) {
-      /**
-       *
-       */
       const globalLanguages = globalPrism.languages;
       const hadGrammarInitially = Boolean(globalLanguages[request.language]);
       request.codeElement.className = `language-${request.language}`;
-      globalPrism.highlightElement(request.codeElement);
+      globalPrism.highlightAllUnder(request.root);
 
       if (hadGrammarInitially) return "highlighted";
 
-      // Grammar not yet available. Signal "pending" immediately — the component
-      // will observe the code element for .token spans (autoloader's completion
-      // signal) and update state accordingly. We also start the polling loop
-      // so that if the grammar arrives within the deadline, we re-highlight.
-      void (async () => {
-        const DEADLINE_MS = 30_000;
-        const INTERVAL_MS = 100;
-        const deadline = Date.now() + DEADLINE_MS;
-        while (Date.now() < deadline) {
-          await new Promise<void>((r) => setTimeout(r, INTERVAL_MS));
-          if (globalLanguages[request.language]) {
-            request.codeElement.className = `language-${request.language}`;
-            globalPrism.highlightElement(request.codeElement);
-            return;
-          }
+      // Grammar not yet available — the global Prism's autoloader may be
+      // fetching it (Recipe 1), or `registerLanguage` may have just been
+      // called (Recipe 2). Poll briefly and re-tokenize when it arrives.
+      const DEADLINE_MS = 3000;
+      const INTERVAL_MS = 100;
+      const deadline = Date.now() + DEADLINE_MS;
+      while (Date.now() < deadline) {
+        await new Promise<void>((r) => setTimeout(r, INTERVAL_MS));
+        if (globalLanguages[request.language]) {
+          request.codeElement.className = `language-${request.language}`;
+          globalPrism.highlightAllUnder(request.root);
+          return "highlighted";
         }
-      })();
-      return "pending";
+      }
+      return "unsupported";
     }
 
     try {
