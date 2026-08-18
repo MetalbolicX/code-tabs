@@ -14,11 +14,17 @@ interface PrismLanguageDefinition {
 }
 
 // Cast the raw JSON import to our typed interface
+/**
+ *
+ */
 const prismComponents = prismComponentsRaw as PrismComponentsDefinition;
 
 // Declare Prism.languages type for TypeScript
 type PrismLanguages = Record<string, unknown>;
-// eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+ 
+/**
+ *
+ */
 const prismLanguagesTyped = (Prism as unknown as { languages: PrismLanguages }).languages;
 
 /**
@@ -117,38 +123,107 @@ const loadingLanguages = new Set<string>();
  * Keys are intentionally not camelCase (they are grammar names), so
  * naming-convention and sort-objects are disabled for this object.
  */
-/* eslint-disable perfectionist/sort-objects, @typescript-eslint/naming-convention */
+/* eslint-disable perfectionist/sort-objects */
+/**
+ *
+ */
 const prismComponentLoaders: Record<string, () => Promise<unknown>> = {
+  /**
+   *
+   */
   markup: () => import("prismjs/components/prism-markup.min.js"),
+  /**
+   *
+   */
   css: () => import("prismjs/components/prism-css.min.js"),
+  /**
+   *
+   */
   clike: () => import("prismjs/components/prism-clike.min.js"),
+  /**
+   *
+   */
   javascript: () => import("prismjs/components/prism-javascript.min.js"),
+  /**
+   *
+   */
   typescript: () => import("prismjs/components/prism-typescript.min.js"),
+  /**
+   *
+   */
   jsx: () => import("prismjs/components/prism-jsx.min.js"),
+  /**
+   *
+   */
   tsx: () => import("prismjs/components/prism-tsx.min.js"),
+  /**
+   *
+   */
   json: () => import("prismjs/components/prism-json.min.js"),
+  /**
+   *
+   */
   yaml: () => import("prismjs/components/prism-yaml.min.js"),
+  /**
+   *
+   */
   python: () => import("prismjs/components/prism-python.min.js"),
+  /**
+   *
+   */
   java: () => import("prismjs/components/prism-java.min.js"),
+  /**
+   *
+   */
   c: () => import("prismjs/components/prism-c.min.js"),
+  /**
+   *
+   */
   cpp: () => import("prismjs/components/prism-cpp.min.js"),
+  /**
+   *
+   */
   csharp: () => import("prismjs/components/prism-csharp.min.js"),
+  /**
+   *
+   */
   go: () => import("prismjs/components/prism-go.min.js"),
+  /**
+   *
+   */
   rust: () => import("prismjs/components/prism-rust.min.js"),
+  /**
+   *
+   */
   ruby: () => import("prismjs/components/prism-ruby.min.js"),
+  /**
+   *
+   */
   php: () => import("prismjs/components/prism-php.min.js"),
+  /**
+   *
+   */
   sql: () => import("prismjs/components/prism-sql.min.js"),
+  /**
+   *
+   */
   bash: () => import("prismjs/components/prism-bash.min.js"),
+  /**
+   *
+   */
   markdown: () => import("prismjs/components/prism-markdown.min.js"),
 };
-/* eslint-enable perfectionist/sort-objects, @typescript-eslint/naming-convention */
+/* eslint-enable perfectionist/sort-objects */
 
 /**
  * Registers a loader thunk for a Prism grammar not shipped in the static map.
  * @param language - Canonical grammar name (e.g. "elixir"); also matched after alias resolution.
  * @param loader - Lazy import thunk, e.g. `() => import("prismjs/components/prism-elixir.min.js")`.
  */
-export const registerPrismGrammar = (language: string, loader: () => Promise<unknown>): void => {
+export /**
+        *
+        */
+const registerPrismGrammar = (language: string, loader: () => Promise<unknown>): void => {
   if (typeof language !== "string" || language.length === 0) {
     console.warn("[code-tabs] registerLanguage ignored: name must be a non-empty string.");
     return;

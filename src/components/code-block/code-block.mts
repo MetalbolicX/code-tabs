@@ -7,6 +7,9 @@ import {
   syncDisabledFlag,
 } from "@/components/shared/shadow-template.mjs";
 
+/**
+ *
+ */
 export class CodeBlock extends HTMLElement {
   public static observedAttributes = ["disabled", "alignment"];
 

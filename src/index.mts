@@ -1,7 +1,7 @@
 import { CodeBlock } from "./components/code-block/index.mjs";
 import { CodeTab } from "./components/code-tab/index.mjs";
+import { getHighlighter, registerLanguage, setHighlighter } from "./highlighting/public-api.mjs";
 import { injectEditorStyles } from "./utils/index.mjs";
-import { registerLanguage, setHighlighter, getHighlighter } from "./highlighting/public-api.mjs";
 
 // Global initialization logic
 injectEditorStyles();
@@ -14,4 +14,4 @@ if (typeof window !== "undefined") {
 }
 
 // Export for library usage
-export { CodeBlock, CodeTab, registerLanguage, setHighlighter, getHighlighter };
+export { CodeBlock, CodeTab, getHighlighter, registerLanguage, setHighlighter };

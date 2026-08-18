@@ -96,7 +96,13 @@ export class CodeTab extends HTMLElement {
      *
      */
     const prismLanguage = codeElement.getAttribute("data-prism-language") ?? "none";
+    /**
+     *
+     */
     const highlighter = getHighlighter();
+    /**
+     *
+     */
     const outcome = await highlighter.highlight({
       codeElement,
       language: prismLanguage,
@@ -162,6 +168,9 @@ export class CodeTab extends HTMLElement {
       () => {
         if (fallbackInjected) return;
         fallbackInjected = true;
+        /**
+         *
+         */
         const fallbackStyle = getHighlighter().createFallbackStyle();
         if (!fallbackStyle) return;
         shadowRoot.appendChild(fallbackStyle);
@@ -248,9 +257,15 @@ export class CodeTab extends HTMLElement {
      *
      */
     const highlighter = getHighlighter();
+    /**
+     *
+     */
     const themeLink = highlighter.themeUrl
       ? `<link rel="stylesheet" href="${highlighter.themeUrl}" />`
       : "";
+    /**
+     *
+     */
     const templateHTML = /*html*/ `
       ${themeLink}
       <style>

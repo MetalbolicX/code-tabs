@@ -3,7 +3,10 @@
  * @param element - The element to attach a shadow root to.
  * @returns The attached or existing shadow root.
  */
-export const attachShadowRoot = (element: HTMLElement): ShadowRoot => {
+export /**
+        *
+        */
+const attachShadowRoot = (element: HTMLElement): ShadowRoot => {
   if (element.shadowRoot) {
     return element.shadowRoot;
   }
@@ -16,7 +19,10 @@ export const attachShadowRoot = (element: HTMLElement): ShadowRoot => {
  * @param shadowRoot - The shadow root to render into.
  * @param templateHTML - The HTML template string to inject.
  */
-export const renderShadowTemplate = (
+export /**
+        *
+        */
+const renderShadowTemplate = (
   shadowRoot: ShadowRoot,
   templateHTML: string,
 ): void => {
@@ -32,7 +38,10 @@ export const renderShadowTemplate = (
  * @param element - The element to sync disabled state onto.
  * @param isDisabled - Whether the element should be disabled.
  */
-export const syncDisabledFlag = (
+export /**
+        *
+        */
+const syncDisabledFlag = (
   element: HTMLElement & { disabled?: boolean },
   isDisabled: boolean,
 ): void => {
