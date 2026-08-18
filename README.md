@@ -43,16 +43,26 @@ The entrypoint also calls `injectEditorStyles()` so page editors render a readab
 
 ### Using from a CDN
 
-The prebuilt ESM bundle can be loaded directly in the browser. Two working recipes are available:
+The prebuilt ESM bundle self-contains Prism core and 21 common grammars as relative-URL chunks. Load the entry module directly — no import map, no global Prism required for the bundled languages.
 
-#### Recipe 1 — Global Prism + autoloader (recommended for script-tag users)
-
-Load Prism core and the official autoloader plugin from CDN, then import `code-tabs`. The component detects `window.Prism` and uses it for every language the autoloader fetches — no import-map required.
+#### Direct ESM import (recommended — works out of the box)
 
 ```html
-<!-- Load Prism core and autoloader from jsDelivr -->
-<script src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/prism.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/plugins/autoloader/prism-autoloader.min.js" data-autoloader-path="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/"></script>
+<script type="module">
+  import "https://cdn.jsdelivr.net/npm/code-tabs@latest/dist/index.mjs";
+</script>
+```
+
+The 21 grammars ship as `prism-{lang}.min-HASH.mjs` chunks next to `index.mjs` and are lazy-loaded by the component. Supported languages: `markup`, `css`, `clike`, `javascript`, `typescript`, `jsx`, `tsx`, `json`, `yaml`, `python`, `java`, `c`, `cpp`, `csharp`, `go`, `rust`, `ruby`, `php`, `sql`, `bash`, `markdown`.
+
+#### Recipe 1 — Global Prism + autoloader
+
+For grammars outside the 21 bundled languages, load Prism core and the official autoloader plugin from CDN alongside the component. The component detects a consumer-provided `window.Prism` and uses it for every language the autoloader fetches. Note: when Prism core is loaded this way, autoloader-driven languages highlight on subsequent renders (not at initial parse time).
+
+```html
+<!-- Load Prism core and autoloader from cdnjs -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/plugins/autoloader/prism-autoloader.min.js" data-autoloader-path="https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/components/"></script>
 
 <!-- Import code-tabs as an ES module -->
 <script type="module">
@@ -60,9 +70,9 @@ Load Prism core and the official autoloader plugin from CDN, then import `code-t
 </script>
 ```
 
-#### Recipe 2 — `registerLanguage` with URL imports (ESM-only, no global Prism)
+#### Recipe 2 — `registerLanguage` with URL imports
 
-Use `registerLanguage` with explicit jsDelivr URL imports. Works in environments that support dynamic `import()` from absolute URLs. Does not require or use a global `window.Prism`.
+For grammars outside the 21 bundled languages, register a custom loader at runtime. Works in any environment that supports dynamic `import()` from absolute URLs. No global Prism required.
 
 ```html
 <script type="module">
@@ -71,14 +81,14 @@ Use `registerLanguage` with explicit jsDelivr URL imports. Works in environments
 
   registerLanguage(
     "elixir",
-    () => import("https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-elixir.min.js")
+    () => import("https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/components/prism-elixir.min.js")
   );
 </script>
 ```
 
-#### Grammar chunks
+#### UMD
 
-Grammar chunks are not shipped in the bundle. Use Recipe 1 (autoloader) or Recipe 2 (explicit `registerLanguage`) to load grammars at runtime.
+The prebuilt UMD bundle (`dist/index.umd.js`, ~120 KB) is fully self-contained — Prism core and all 21 grammars are inlined. Use it with a classic `<script>` tag.
 
 ## Usage
 
