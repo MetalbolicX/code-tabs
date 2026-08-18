@@ -1,6 +1,8 @@
 import Prism from "prismjs";
 import prismComponentsRaw from "prismjs/components.json" with { type: "json" };
 
+import { notifyGrammarRegistered } from "@/highlighting/grammar-events.mjs";
+
 /** Result of a {@link ensurePrismLanguage} call. */
 export type PrismLoadResult = "loaded" | "unsupported";
 
@@ -230,6 +232,7 @@ const registerPrismGrammar = (language: string, loader: () => Promise<unknown>):
   }
   prismComponentLoaders[language] = loader;
   unsupportedLanguages.delete(language);
+  notifyGrammarRegistered(language);
 };
 
 /**
