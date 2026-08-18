@@ -47,6 +47,39 @@ npx eslint src/components/code-block/code-block.mts --fix
 npx tsc --noEmit src/components/code-block/code-block.mts
 ```
 
+## End-to-End Tests (Playwright + Chromium)
+
+The `tests-e2e/` directory holds a real-browser integration harness. It
+spins up TWO webServers (Vite dev on `:5173` for source-rendering specs,
+and a static file server on `:4174` serving the `dist/` artifact for
+artifact/CDN specs) — see `playwright.config.ts`.
+
+```bash
+# One-time install (downloads Chromium only; Firefox/WebKit are NOT used)
+pnpm exec playwright install chromium
+
+# Run the full e2e suite (online + offline; requires network for @online specs)
+pnpm test:e2e
+
+# Run only offline-safe specs (skips @online-tagged specs)
+pnpm test:e2e:offline
+
+# List all discovered specs
+pnpm exec playwright test --list
+
+# Run a single spec file
+pnpm exec playwright test tests-e2e/artifact-esm.spec.ts
+```
+
+Notes:
+- `tests-e2e/` is excluded from `vitest` (`vitest.config.mts`) and
+  ignored from ESLint (`eslint.config.mjs`) — they are separate worlds.
+- Spec files use `.spec.ts` (not `.test.mts`) to make the harness boundary
+  obvious in `git grep`.
+- The `validate` script (`pnpm run validate`) does NOT run e2e gates —
+  it only covers `lint` + `type-check`. For a one-command "everything
+  works" check, run `pnpm test:e2e:offline` separately.
+
 ---
 
 ## Code Style Guidelines
