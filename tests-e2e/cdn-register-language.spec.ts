@@ -1,24 +1,16 @@
 import { test, expect } from "@playwright/test";
 
 /**
- * cdn-register-language.spec.ts — verifies the fixed artifact exposes the
- * public registration API alongside the consumer's window (Recipe 2 from
- * README/Plan 009).
- *
- * SCOPE: this spec verifies (a) the artifact loads without pageerror,
- * (b) window.codeTabs.registerLanguage is exposed, and (c) calling
- * registerLanguage does not throw. End-to-end highlighting of the
- * registered elixir grammar at parse time is a KNOWN LIMITATION of the
- * current adapter design (registerLanguage after connectedCallback does
- * not re-trigger highlighting in the bundled path; the global path's
- * polling loop added in Plan 012 still times out in headless Chromium).
- * The underlying registration mechanism is unit-tested in
- * tests/registration-api.test.mts.
+ * cdn-register-language.spec.ts — verifies end-to-end elixir highlighting via
+ * Recipe 2 (registerLanguage after mount). When the page script calls
+ * window.codeTabs.registerLanguage("elixir", () => import(CDN URL)), the thunk
+ * lands in prismComponentLoaders and the grammar-events notification triggers a
+ * re-run of #applyHighlighting on the already-mounted tab.
  *
  * @online — fixture URL-imports the elixir grammar from cdnjs.
  */
 test.describe("@online — CDN Recipe 2: registerLanguage with URL import", () => {
-  test("artifact loads; window.codeTabs.registerLanguage accepts a CDN loader", async ({ page }) => {
+  test("registerLanguage works; elixir tab re-renders and tokenizes end-to-end", async ({ page }) => {
     const pageErrors: string[] = [];
     page.on("pageerror", (err) => pageErrors.push(err.message));
 
@@ -41,5 +33,11 @@ test.describe("@online — CDN Recipe 2: registerLanguage with URL import", () =
       }
     });
     expect(registered).toBe(true);
+
+    // Deferred highlighting contract: the tab eventually tokenizes.
+    const tab = page.locator("code-tab").first();
+    await expect(tab).toHaveAttribute("highlight-state", "loaded", { timeout: 20_000 });
+    const tokenCount = await tab.locator("code .token").count();
+    expect(tokenCount).toBeGreaterThan(0);
   });
 });

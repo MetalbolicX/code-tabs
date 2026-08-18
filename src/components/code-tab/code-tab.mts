@@ -8,6 +8,7 @@ import {
   renderShadowTemplate,
   syncDisabledFlag,
 } from "@/components/shared/shadow-template.mjs";
+import { onGrammarRegistered } from "@/highlighting/grammar-events.mjs";
 import { getHighlighter } from "@/highlighting/registry.mjs";
 import {
   encodeHtml,
@@ -31,6 +32,9 @@ export class CodeTab extends HTMLElement {
   #codeToCopy = "";
   #copyButton: HTMLButtonElement | null = null;
   #copyFeedbackTimer: null | ReturnType<typeof setTimeout> = null;
+  #grammarRetryCount = 0;
+  #grammarRetryLimit = 3;
+  #grammarWatchTeardown: (() => void) | undefined;
 
   /**
    *
@@ -65,6 +69,7 @@ export class CodeTab extends HTMLElement {
    *
    */
   public disconnectedCallback(): void {
+    this.#teardownGrammarWatch();
     this.#copyButton?.removeEventListener("click", () => {
       void this.#onCopyCode();
     });
@@ -110,6 +115,7 @@ export class CodeTab extends HTMLElement {
     });
     if (!this.isConnected) return;
     if (outcome === "highlighted") {
+      this.#teardownGrammarWatch();
       this.setAttribute("data-prism-supported", "true");
       this.setAttribute("highlight-state", "loaded");
     } else {
@@ -122,6 +128,7 @@ export class CodeTab extends HTMLElement {
           detail: { language: prismLanguage },
         }),
       );
+      this.#watchForGrammarRegistration();
     }
   }
 
@@ -446,5 +453,31 @@ export class CodeTab extends HTMLElement {
      */
     const isDisabled = this.hasAttribute("disabled");
     syncDisabledFlag(this.#copyButton, isDisabled);
+  }
+
+  /**
+   *
+   */
+  #teardownGrammarWatch(): void {
+    this.#grammarWatchTeardown?.();
+    this.#grammarWatchTeardown = undefined;
+  }
+
+  /**
+   * Subscribes (once) to grammar-registration events so an unsupported tab
+   * can re-run #applyHighlighting when a loader for its language is
+   * registered at runtime (Recipe 2 / registerLanguage).
+   */
+  #watchForGrammarRegistration(): void {
+    if (!this.isConnected) return;
+    if (this.#grammarWatchTeardown) return;
+    this.#grammarWatchTeardown = onGrammarRegistered(() => {
+      if (!this.isConnected || this.#grammarRetryCount >= this.#grammarRetryLimit) {
+        this.#teardownGrammarWatch();
+        return;
+      }
+      this.#grammarRetryCount += 1;
+      void this.#applyHighlighting();
+    });
   }
 }
