@@ -168,3 +168,8 @@ plans/
 plop/
 plop-templates/
 plopfile.*js
+
+# Playwright
+.playwright/
+playwright-report/
+test-results/

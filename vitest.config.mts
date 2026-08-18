@@ -8,5 +8,10 @@ export default defineConfig({
   test: {
     environment: "happy-dom",
     include: ["tests/**/*.test.mts"],
+    exclude: [
+      "**/node_modules/**",
+      "**/dist/**",
+      "**/tests-e2e/**",
+    ],
   },
 });
