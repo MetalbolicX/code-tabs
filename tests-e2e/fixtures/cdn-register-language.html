@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>CDN Recipe 2 — registerLanguage with URL import</title>
+  </head>
+  <body>
+    <h1>code-tabs (CDN Recipe 2)</h1>
+    <code-tab data-label="Elixir" data-language="elixir">
+      <template>IO.puts("Hello, Joe!")</template>
+    </code-tab>
+    <script type="module">
+      window.codeTabs.registerLanguage(
+        "elixir",
+        () => import("https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/components/prism-elixir.min.js"),
+      );
+    </script>
+    <script type="module" src="/dist/index.mjs"></script>
+  </body>
+</html>

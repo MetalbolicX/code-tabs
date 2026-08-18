@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>CDN Recipe 1 — Global Prism + Autoloader</title>
+    <!--
+      Order matters: core must be loaded before autoloader.
+      These URLs are the ones documented in README from Plan 009.
+    -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/plugins/autoloader/prism-autoloader.min.js"></script>
+  </head>
+  <body>
+    <h1>code-tabs (CDN Recipe 1)</h1>
+    <code-tab data-label="Elixir" data-language="elixir">
+      <template>IO.puts("Hello, Joe!")</template>
+    </code-tab>
+    <script type="module" src="/dist/index.mjs"></script>
+  </body>
+</html>
