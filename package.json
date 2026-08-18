@@ -41,6 +41,7 @@
     "eslint-plugin-unicorn": "^73.0.0",
     "happy-dom": "^20.11.2",
     "plop": "^4.0.5",
+    "prismjs": "^1.30.0",
     "serve": "^14.2.6",
     "tsdown": "^0.22.14",
     "tsx": "^4.23.12",
@@ -61,8 +62,5 @@
       "types": "./dist/index.d.cts",
       "default": "./dist/index.cjs"
     }
-  },
-  "dependencies": {
-    "prismjs": "^1.30.0"
   }
 }
