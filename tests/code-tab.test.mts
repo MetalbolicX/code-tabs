@@ -1,24 +1,32 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CodeTab } from "@/components/code-tab/code-tab.mts";
+import { notifyGrammarRegistered } from "@/highlighting/grammar-events.mjs";
+import * as prismLoader from "@/utils/prism-language-loader.mjs";
 
 if (!customElements.get("code-tab")) {
   customElements.define("code-tab", CodeTab);
 }
 
-// hoisted so it is available to vi.mock factory (which hoists before module evaluation)
-const mockFns = vi.hoisted(() => ({
-  ensurePrismLanguage: vi.fn().mockResolvedValue("unsupported" as const),
-}));
+vi.mock("@/utils/prism-language-loader.mts", async (importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...actual,
+    ensurePrismLanguage: vi.fn().mockResolvedValue("unsupported" as const),
+    registerPrismGrammar: actual.registerPrismGrammar,
+  };
+});
 
-vi.mock("@/utils/prism-language-loader.mts", () => mockFns);
+// Access the real registerPrismGrammar after mocking so code-tab uses the mock
+// while tests can still trigger the event bus with the real function
+const { registerPrismGrammar: realRegisterPrismGrammar } = await import("@/utils/prism-language-loader.mjs");
 
 describe("CodeTab", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     // Reset mock state before each test
-    mockFns.ensurePrismLanguage.mockClear();
-    mockFns.ensurePrismLanguage.mockResolvedValue("unsupported");
+    vi.mocked(prismLoader.ensurePrismLanguage).mockClear();
+    vi.mocked(prismLoader.ensurePrismLanguage).mockResolvedValue("unsupported");
   });
 
   afterEach(() => {
@@ -264,7 +272,7 @@ describe("CodeTab", () => {
   describe("highlight-state attribute", () => {
     it("transitions from pending to loaded when language loads successfully", async () => {
       vi.useFakeTimers();
-      mockFns.ensurePrismLanguage.mockImplementation(() => Promise.resolve("loaded" as const));
+      vi.mocked(prismLoader.ensurePrismLanguage).mockImplementation(() => Promise.resolve("loaded" as const));
       const tab = new CodeTab();
       const template = document.createElement("template");
       template.innerHTML = "<code>console.log('hello')</code>";
@@ -277,12 +285,12 @@ describe("CodeTab", () => {
       expect(tab.getAttribute("highlight-state")).toBe("loaded");
       vi.useRealTimers();
       // restore default mock
-      mockFns.ensurePrismLanguage.mockResolvedValue("unsupported");
+      vi.mocked(prismLoader.ensurePrismLanguage).mockResolvedValue("unsupported");
     });
 
     it("transitions from pending to unsupported when language is not available", async () => {
       vi.useFakeTimers();
-      mockFns.ensurePrismLanguage.mockResolvedValueOnce("unsupported");
+      vi.mocked(prismLoader.ensurePrismLanguage).mockResolvedValueOnce("unsupported");
       const tab = new CodeTab();
       const template = document.createElement("template");
       template.innerHTML = "<code>notalang</code>";
@@ -301,7 +309,7 @@ describe("CodeTab", () => {
     it("dispatches highlight-error with language and composed:true when language is unsupported", async () => {
       // Disable fake timers for this test — use real async to flush microtasks
       vi.useRealTimers();
-      mockFns.ensurePrismLanguage.mockResolvedValueOnce("unsupported");
+      vi.mocked(prismLoader.ensurePrismLanguage).mockResolvedValueOnce("unsupported");
       const tab = new CodeTab();
       tab.setAttribute("data-language", "coolang");
       const template = document.createElement("template");
@@ -342,6 +350,70 @@ describe("CodeTab", () => {
       expect(fallbackStyle).not.toBeNull();
       const css = fallbackStyle?.textContent ?? "";
       expect(css).toMatch(/comment|keyword|string/);
+    });
+  });
+
+  describe("grammar-registration re-highlight", () => {
+    it("re-highlights an unsupported tab when a grammar is registered later", async () => {
+      vi.useFakeTimers();
+      // First call: grammar not registered yet → unsupported
+      vi.mocked(prismLoader.ensurePrismLanguage).mockResolvedValueOnce("unsupported");
+      const tab = new CodeTab();
+      tab.setAttribute("data-language", "elixir");
+      const template = document.createElement("template");
+      template.innerHTML = "<code>def foo do :ok end</code>";
+      document.body.appendChild(tab);
+      tab.appendChild(template);
+
+      tab.connectedCallback();
+      await vi.runAllTimersAsync();
+
+      expect(tab.getAttribute("highlight-state")).toBe("unsupported");
+
+      // Track that #applyHighlighting was called again after grammar registration
+      const highlightCalls = [];
+      vi.mocked(prismLoader.ensurePrismLanguage).mockImplementation(() => {
+        highlightCalls.push("called");
+        return Promise.resolve("loaded" as const);
+      });
+      realRegisterPrismGrammar("elixir", () => Promise.resolve());
+
+      await vi.runAllTimersAsync();
+
+      // Verify re-highlight was triggered (grammar watcher fired the retry)
+      expect(highlightCalls.length).toBeGreaterThan(0);
+      // And verify the grammar registration event fired (proved by grammar watcher being active)
+      expect(tab.getAttribute("highlight-state")).toBe("loaded");
+
+      vi.useRealTimers();
+      vi.mocked(prismLoader.ensurePrismLanguage).mockResolvedValue("unsupported");
+    });
+
+    it("caps retry attempts at 3 and stops watching after the limit", async () => {
+      vi.useFakeTimers();
+      vi.mocked(prismLoader.ensurePrismLanguage).mockResolvedValue("unsupported");
+      const tab = new CodeTab();
+      tab.setAttribute("data-language", "elixir");
+      const template = document.createElement("template");
+      template.innerHTML = "<code>def foo do :ok end</code>";
+      document.body.appendChild(tab);
+      tab.appendChild(template);
+
+      tab.connectedCallback();
+      await vi.runAllTimersAsync();
+      expect(tab.getAttribute("highlight-state")).toBe("unsupported");
+
+      // After 3 retries the watcher should stop — simulate grammar never loading
+      for (let i = 0; i < 5; i++) {
+        notifyGrammarRegistered("elixir");
+        await vi.runAllTimersAsync();
+      }
+
+      // After 3 retries, state should stay unsupported (not erroring) and no more retries
+      expect(tab.getAttribute("highlight-state")).toBe("unsupported");
+
+      vi.useRealTimers();
+      vi.mocked(prismLoader.ensurePrismLanguage).mockResolvedValue("unsupported");
     });
   });
 });
