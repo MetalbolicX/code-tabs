@@ -57,7 +57,7 @@ The 21 grammars ship as `prism-{lang}.min-HASH.mjs` chunks next to `index.mjs` a
 
 #### Recipe 1 — Global Prism + autoloader
 
-For grammars outside the 21 bundled languages, load Prism core and the official autoloader plugin from CDN alongside the component. The component detects a consumer-provided `window.Prism` and uses it for every language the autoloader fetches. Note: when Prism core is loaded this way, autoloader-driven languages highlight on subsequent renders (not at initial parse time).
+For grammars outside the 21 bundled languages, load Prism core and the official autoloader plugin from CDN alongside the component. The component detects a consumer-provided `window.Prism` (including the autoloader plugin) via a snapshot taken before the bundled core clobbers it, and uses it for every language the autoloader fetches. The autoloader fetches grammars asynchronously; the adapter polls until the grammar arrives and re-highlights automatically.
 
 ```html
 <!-- Load Prism core and autoloader from cdnjs -->
