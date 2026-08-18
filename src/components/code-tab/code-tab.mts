@@ -109,6 +109,38 @@ export class CodeTab extends HTMLElement {
       root: shadowRoot,
     });
     if (!this.isConnected) return;
+
+    // "pending" means the global Prism autoloader is still fetching the grammar.
+    // Observe the code element for .token spans — their appearance is the signal
+    // that the autoloader finished and Prism.highlightElement ran.
+    if (outcome === "pending") {
+      const AUTOLOADER_DEADLINE_MS = 30_000;
+      const deadline = Date.now() + AUTOLOADER_DEADLINE_MS;
+      const observer = new MutationObserver(() => {
+        const tokens = codeElement.querySelectorAll(".token");
+        if (tokens.length > 0) {
+          observer.disconnect();
+          if (!this.isConnected) return;
+          this.setAttribute("data-prism-supported", "true");
+          this.setAttribute("highlight-state", "loaded");
+        } else if (Date.now() >= deadline) {
+          observer.disconnect();
+          if (!this.isConnected) return;
+          this.setAttribute("data-prism-supported", "false");
+          this.setAttribute("highlight-state", "unsupported");
+          this.dispatchEvent(
+            new CustomEvent("highlight-error", {
+              bubbles: false,
+              composed: true,
+              detail: { language: prismLanguage },
+            }),
+          );
+        }
+      });
+      observer.observe(codeElement, { childList: true, subtree: true });
+      return;
+    }
+
     if (outcome === "highlighted") {
       this.setAttribute("data-prism-supported", "true");
       this.setAttribute("highlight-state", "loaded");

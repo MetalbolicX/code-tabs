@@ -29,7 +29,7 @@ export interface Highlighter {
 /**
  * Outcome of a highlight request; "highlighted" means the grammar resolved and markup was produced.
  */
-export type HighlightOutcome = "highlighted" | "unsupported";
+export type HighlightOutcome = "highlighted" | "pending" | "unsupported";
 
 /**
  * Everything the highlighter needs to colorize one <code-tab> instance.

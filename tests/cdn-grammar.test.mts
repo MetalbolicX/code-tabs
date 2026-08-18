@@ -7,10 +7,10 @@ describe("global Prism detection (CDN script-tag consumers)", () => {
   });
 
   it("uses window.Prism when present, bypassing the bundled loader", async () => {
-    const highlightAllUnder = vi.fn();
+    const highlightElement = vi.fn();
     (window as { Prism?: unknown }).Prism = {
       languages: { elixir: {} },
-      highlightAllUnder,
+      highlightElement,
     };
     const codeElement = document.createElement("code");
     const root = document.createElement("div").attachShadow({ mode: "open" });
@@ -21,7 +21,7 @@ describe("global Prism detection (CDN script-tag consumers)", () => {
     });
     expect(outcome).toBe("highlighted");
     expect(codeElement.className).toBe("language-elixir");
-    expect(highlightAllUnder).toHaveBeenCalledWith(root);
+    expect(highlightElement).toHaveBeenCalledWith(codeElement);
   });
 
   it("falls back to the bundled loader when window.Prism is absent", async () => {

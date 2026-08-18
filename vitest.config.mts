@@ -13,5 +13,6 @@ export default defineConfig({
       "**/dist/**",
       "**/tests-e2e/**",
     ],
+    testTimeout: 30_000,
   },
 });

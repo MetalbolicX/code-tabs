@@ -32,4 +32,32 @@ test.describe("@online — CDN Recipe 1: global Prism + autoloader", () => {
     const prismType = await page.evaluate(() => typeof window.Prism);
     expect(prismType).toBe("object");
   });
+
+  test("elixir reaches highlight-state=loaded with token spans (autoloader-driven)", async ({ page }) => {
+    await page.goto("http://localhost:4174/tests-e2e/fixtures/cdn-global-prism.html");
+
+    // Wait for the elixir tab to be highlighted by the autoloader.
+    // NOTE: 60s timeout because the autoloader fetches from CDN and may be slow
+    // in some CI environments. This is a known knob; reduce if network is fast.
+    await page.waitForFunction(
+      () => {
+        const tab = document.querySelector("code-tab");
+        return tab?.getAttribute("highlight-state") === "loaded";
+      },
+      { timeout: 60_000 },
+    );
+
+    // data-prism-supported must be true.
+    const supported = await page.evaluate(() => {
+      return document.querySelector("code-tab")?.getAttribute("data-prism-supported");
+    });
+    expect(supported).toBe("true");
+
+    // There must be at least one .token span inside the shadow DOM.
+    const tokenCount = await page.evaluate(() => {
+      const tab = document.querySelector("code-tab");
+      return tab?.shadowRoot?.querySelectorAll(".token").length ?? 0;
+    });
+    expect(tokenCount).toBeGreaterThan(0);
+  });
 });

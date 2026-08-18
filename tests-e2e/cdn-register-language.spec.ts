@@ -39,4 +39,32 @@ test.describe("@online — CDN Recipe 2: registerLanguage with URL import", () =
     });
     expect(registered).toBe(true);
   });
+
+  test("elixir reaches highlight-state=loaded with token spans (registerLanguage-driven)", async ({ page }) => {
+    await page.goto("http://localhost:4174/tests-e2e/fixtures/cdn-register-language.html");
+
+    // Wait for the elixir tab to be highlighted after registerLanguage resolves.
+    // NOTE: 60s timeout because the registerLanguage URL import may be slow
+    // in some CI environments. This is a known knob; reduce if network is fast.
+    await page.waitForFunction(
+      () => {
+        const tab = document.querySelector("code-tab");
+        return tab?.getAttribute("highlight-state") === "loaded";
+      },
+      { timeout: 60_000 },
+    );
+
+    // data-prism-supported must be true.
+    const supported = await page.evaluate(() => {
+      return document.querySelector("code-tab")?.getAttribute("data-prism-supported");
+    });
+    expect(supported).toBe("true");
+
+    // There must be at least one .token span inside the shadow DOM.
+    const tokenCount = await page.evaluate(() => {
+      const tab = document.querySelector("code-tab");
+      return tab?.shadowRoot?.querySelectorAll(".token").length ?? 0;
+    });
+    expect(tokenCount).toBeGreaterThan(0);
+  });
 });

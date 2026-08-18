@@ -11,6 +11,7 @@ import { ensurePrismLanguage, registerPrismGrammar } from "@/utils/prism-languag
  */
 interface PrismGlobal {
   highlightAllUnder: (node: Node) => void;
+  highlightElement: (element: Element) => void;
   languages: Record<string, unknown>;
 }
 
@@ -54,12 +55,31 @@ const prismAdapter: GrammarRegistry & Highlighter = {
       /**
        *
        */
-      const resolvedAvailable = Boolean(globalPrism.languages[request.language]);
-      request.codeElement.className = resolvedAvailable
-        ? `language-${request.language}`
-        : "language-none";
-      globalPrism.highlightAllUnder(request.root);
-      return resolvedAvailable ? "highlighted" : "unsupported";
+      const globalLanguages = globalPrism.languages;
+      const hadGrammarInitially = Boolean(globalLanguages[request.language]);
+      request.codeElement.className = `language-${request.language}`;
+      globalPrism.highlightElement(request.codeElement);
+
+      if (hadGrammarInitially) return "highlighted";
+
+      // Grammar not yet available. Signal "pending" immediately — the component
+      // will observe the code element for .token spans (autoloader's completion
+      // signal) and update state accordingly. We also start the polling loop
+      // so that if the grammar arrives within the deadline, we re-highlight.
+      void (async () => {
+        const DEADLINE_MS = 30_000;
+        const INTERVAL_MS = 100;
+        const deadline = Date.now() + DEADLINE_MS;
+        while (Date.now() < deadline) {
+          await new Promise<void>((r) => setTimeout(r, INTERVAL_MS));
+          if (globalLanguages[request.language]) {
+            request.codeElement.className = `language-${request.language}`;
+            globalPrism.highlightElement(request.codeElement);
+            return;
+          }
+        }
+      })();
+      return "pending";
     }
 
     try {
