@@ -113,7 +113,7 @@ const prismAdapter: GrammarRegistry & Highlighter = {
        *
        */
       const result = await ensurePrismLanguage(request.language);
-      if (result === "loaded") {
+      if (result.status === "loaded") {
         request.codeElement.className = `language-${request.language}`;
         (PrismCore as unknown as { highlightAllUnder: (node: Node) => void }).highlightAllUnder(request.root);
         return "highlighted";

@@ -99,19 +99,37 @@ describe("prism-cdn-loader", () => {
 describe("setGrammarBaseUrl", () => {
   afterEach(() => {
     setGrammarBaseUrl("https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/components/");
+    // Clean up erlang loaded by the map-miss fallback test so state doesn't leak
+    const typedPrism = Prism as unknown as { languages: Record<string, unknown> };
+    delete typedPrism.languages.erlang;
+    delete typedPrism.languages.prioritylang;
   });
 
-  it("null disables CDN auto-fetch so catalog languages become unsupported", async () => {
+  it("null disables CDN auto-fetch so catalog languages become unavailable", async () => {
     setGrammarBaseUrl(null);
-    const result = await ensurePrismLanguage("markup");
-    // markup is a CORE language, so it loads from the static map
-    // (not from CDN) — but since it's in CORE_LANGUAGES, it still loads.
-    // To test the CDN disable, we need a non-core catalog language.
-    // Since erlang is not a CORE language, let's use it:
-    // Wait, erlang might already be loaded from a previous test.
-    // Let's use a truly non-existent language.
-    const nonCoreResult = await ensurePrismLanguage("nonexistentlang");
-    expect(nonCoreResult).toBe("unsupported");
+    // markup is a CORE language, so it returns loaded immediately.
+    const coreResult = await ensurePrismLanguage("markup");
+    expect(coreResult.status).toBe("loaded");
+    // erlang is not a CORE language; with CDN disabled it should be unavailable (fetch-disabled).
+    const erlangResult = await ensurePrismLanguage("erlang") as {
+      status: string;
+      reason: string;
+      attempts: number;
+    };
+    expect(erlangResult.status).toBe("unavailable");
+    expect(erlangResult.reason).toBe("fetch-disabled");
+    expect(erlangResult.attempts).toBe(0);
+  });
+
+  it("null makes non-catalog languages unsupported without network access", async () => {
+    setGrammarBaseUrl(null);
+    // nonexistentlang is not in the catalog; it should return catalog-miss immediately.
+    const result = await ensurePrismLanguage("nonexistentlang") as {
+      status: string;
+      reason: string;
+    };
+    expect(result.status).toBe("unsupported");
+    expect(result.reason).toBe("catalog-miss");
   });
 
   it("setting a custom base URL does not throw", () => {

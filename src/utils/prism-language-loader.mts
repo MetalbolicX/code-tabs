@@ -2,10 +2,29 @@ import Prism from "prismjs";
 import prismComponentsRaw from "prismjs/components.json" with { type: "json" };
 
 import { notifyGrammarRegistered } from "@/highlighting/grammar-events.mjs";
-import { resolveCdnThunk, setBaseUrl } from "@/utils/prism-cdn-loader.mjs";
+import { isCatalogLanguage, resolveCdnThunk, setBaseUrl } from "@/utils/prism-cdn-loader.mjs";
 
-/** Result of a {@link ensurePrismLanguage} call. */
-export type PrismLoadResult = "loaded" | "unsupported";
+/**
+ * Reason a grammar could not be made available.
+ * - catalog-miss: language is not in the Prism component catalog.
+ * - fetch-disabled: base URL is null, CDN fetch is suppressed.
+ * - retry-exhausted: transient fetch failures exceeded the attempt budget (WU3+).
+ */
+export type GrammarFailureReason = "catalog-miss" | "fetch-disabled" | "retry-exhausted";
+
+/**
+ * Discriminated result of a {@link ensurePrismLanguage} call.
+ * - loaded: grammar is available on Prism.languages.
+ * - unavailable: temporarily unavailable (fetch disabled or retry exhausted); retried in WU3.
+ * - unsupported: permanently unavailable (catalog miss); never retried.
+ */
+export type GrammarLoadResult =
+  | { attempts: number; reason: "fetch-disabled" | "retry-exhausted"; status: "unavailable"; }
+  | { reason: "catalog-miss"; status: "unsupported"; }
+  | { status: "loaded" };
+
+/** @deprecated Use GrammarLoadResult discriminated union. */
+export type PrismLoadResult = GrammarLoadResult;
 
 interface PrismComponentsDefinition {
   languages: Record<string, PrismLanguageDefinition | string>;
@@ -101,14 +120,24 @@ const prismAliasMap = Object.entries(prismComponents.languages).reduce(
 );
 
 /**
- * Tracks resolved language names that have already been attempted (success or failure)
- * to avoid duplicate dynamic imports across multiple `<code-tab>` instances.
+ * In-flight load/retry promises per canonical language key.
+ * Enables concurrent callers to share one operation.
  */
-const unsupportedLanguages = new Set<string>();
+const inFlightPromises = new Map<string, Promise<GrammarLoadResult>>();
+
 /**
- *
+ * Generation counter per canonical language.
+ * Bumped on setGrammarBaseUrl or registerPrismGrammar to discard
+ * stale in-flight work without a public cancellation API.
  */
-const loadingLanguages = new Set<string>();
+const languageGenerations = new Map<string, number>();
+
+/**
+ * Tracks languages that are permanently unsupported (catalog-miss) or
+ * have exhausted retries (retry-exhausted). Unlike the transient
+ * in-flight map, this set is permanent until a grammar is registered.
+ */
+const failedLanguages = new Set<string>();
 
 /**
  * Static import map for Prism grammar components — replaces `import.meta.glob`.
@@ -224,15 +253,20 @@ const prismComponentLoaders: Record<string, () => Promise<unknown>> = {
  * @param loader - Lazy import thunk, e.g. `() => import("prismjs/components/prism-elixir.min.js")`.
  */
 export /**
-         *
-         */
+        *
+        */
 const registerPrismGrammar = (language: string, loader: () => Promise<unknown>): void => {
   if (typeof language !== "string" || language.length === 0) {
     console.warn("[code-tabs] registerLanguage ignored: name must be a non-empty string.");
     return;
   }
   prismComponentLoaders[language] = loader;
-  unsupportedLanguages.delete(language);
+  // Bump generation to discard any stale in-flight work for this language.
+  languageGenerations.set(language, (languageGenerations.get(language) ?? 0) + 1);
+  // Drop in-flight entry so the next request starts fresh.
+  inFlightPromises.delete(language);
+  // Clear any previous failure record so the language can be retried.
+  failedLanguages.delete(language);
   notifyGrammarRegistered(language);
 };
 
@@ -244,23 +278,42 @@ const registerPrismGrammar = (language: string, loader: () => Promise<unknown>):
  * failed languages are attempted again.
  */
 export /**
-         *
-         */
+        *
+        */
 const setGrammarBaseUrl = (url: null | string): void => {
   setBaseUrl(url);
-  unsupportedLanguages.clear();
+  // Bump all generations so any pending in-flight work is discarded.
+  // A later request starts a fresh schedule under the new URL.
+  for (/**
+        *
+        */
+  const key of inFlightPromises.keys()) {
+    languageGenerations.set(key, (languageGenerations.get(key) ?? 0) + 1);
+  }
+  inFlightPromises.clear();
 };
 
 /**
  *
  */
 const loadPrismComponent = async (resolvedLanguage: string): Promise<boolean> => {
-  const existing = prismComponentLoaders[resolvedLanguage] as (() => Promise<unknown>) | undefined;
-  const importComponent = existing ?? resolveCdnThunk(resolvedLanguage);
-  if (!importComponent) return false;
-  prismComponentLoaders[resolvedLanguage] = importComponent;
-
-  await importComponent();
+  // Static loader thunk (bundled or manually registered grammars) takes priority.
+  /**
+   *
+   */
+  const staticLoader = prismComponentLoaders[resolvedLanguage] as (() => Promise<unknown>) | undefined;
+  if (staticLoader) {
+    await staticLoader();
+    return true;
+  }
+  // CDN thunk is a fallback for catalog-listed languages not in the static map.
+  // Resolved fresh each time so base-URL changes rebuild URLs.
+  /**
+   *
+   */
+  const cdnLoader = resolveCdnThunk(resolvedLanguage);
+  if (!cdnLoader) return false;
+  await cdnLoader();
   return true;
 };
 
@@ -304,118 +357,165 @@ const getRequiredLanguages = (resolvedLanguage: string): string[] => {
 };
 
 /**
- * Attempts to ensure a Prism language and all of its transitive dependencies are loaded.
- * @description
- * The function is asynchronous and performs the following:
- * - If the language is one of CORE_LANGUAGES or already present on Prism.languages, resolves to true immediately.
- * - If the language is currently being loaded (tracked in loadingLanguages), resolves to true immediately to avoid duplicate work.
- * - Otherwise, marks the language as loading, recursively ensures all required languages (via getRequiredLanguages) are loaded,
- *   attempts to load the Prism component for the language (via loadPrismComponent), and then returns whether the language
- *   is available on Prism.languages.
+ * Loads a language and all of its transitive dependencies.
+ * Returns the GrammarLoadResult on first failure (catalog miss or fetch error),
+ * or null if the dependency tree succeeded.
  *
- * Side effects:
- * - Mutates loadingLanguages by adding the language at start and removing it in a finally block.
- * - May call getRequiredLanguages and loadPrismComponent, which may mutate Prism.languages.
+ * This function is called only from within the in-flight promise chain,
+ * so concurrent callers automatically share the same operation.
  *
- * Concurrency/semantics notes:
- * - If another caller has already begun loading the same language, this function will return true immediately (it does not wait
- *   for the in-progress load to complete).
- * - If any dependency load returns false, this function resolves to false.
- *
- * @param resolvedLanguage - The Prism language id to ensure is loaded (e.g., "javascript", "tsx").
- * @returns A Promise that resolves to true if the language is present (or considered loading/already loaded) after this call,
- *          or false if loading failed for this language or any of its dependencies.
- * @throws Any exception thrown by underlying operations (for example, if getRequiredLanguages or loadPrismComponent throws),
- *         since exceptions are not caught within this function (only a finally block is used to clear the loading flag).
+ * @param resolvedLanguage - Canonical Prism language key.
+ * @returns GrammarLoadResult on failure, null on success.
  */
-const loadLanguageTree = async (resolvedLanguage: string): Promise<boolean> => {
+const loadLanguageTree = async (resolvedLanguage: string): Promise<GrammarLoadResult | null> => {
   if (CORE_LANGUAGES.has(resolvedLanguage) || prismLanguagesTyped[resolvedLanguage]) {
-    return true;
+    return null; // success, no action needed
   }
 
-  if (loadingLanguages.has(resolvedLanguage)) return true;
-  loadingLanguages.add(resolvedLanguage);
+  /**
+   *
+   */
+  const requiredLanguages = getRequiredLanguages(resolvedLanguage);
+  for (/**
+        *
+        */
+  const requiredLanguage of requiredLanguages) {
+    /**
+     *
+     */
+    const depResult = await loadLanguageTree(requiredLanguage);
+    if (depResult !== null) return depResult;
+  }
 
+  /**
+   *
+   */
   try {
-    /**
-     *
-     */
-    const requiredLanguages = getRequiredLanguages(resolvedLanguage);
-    for (/**
-          *
-          */
-    const requiredLanguage of requiredLanguages) {
-      /**
-       *
-       */
-      const isDependencyLoaded = await loadLanguageTree(requiredLanguage);
-      if (!isDependencyLoaded) return false;
-    }
-
-    /**
-     *
-     */
     const hasModule = await loadPrismComponent(resolvedLanguage);
-    if (!hasModule) return false;
-
-    return Boolean(prismLanguagesTyped[resolvedLanguage]);
-  } finally {
-    loadingLanguages.delete(resolvedLanguage);
+    if (hasModule) return null; // success
+  } catch {
+    // Transient failure — fetch/import rejected; retry-exhausted if no retries remain.
+    return { attempts: 1, reason: "retry-exhausted", status: "unavailable" };
   }
+  // loadPrismComponent returned false — no CDN thunk (shouldn't happen for catalog languages).
+  return { attempts: 1, reason: "retry-exhausted", status: "unavailable" };
 };
 
 /**
  * Ensures a Prism grammar for the given language is available, loading it if necessary.
- * @description
- * The language identifier is first normalized via `resolveLanguage`. If the resolved language
- * is a core Prism language or is already registered in `Prism.languages`, the promise resolves
- * to `"loaded"`. If the language is known to be unsupported, the promise resolves to
- * `"unsupported"`. Otherwise this function attempts to load the language dependency tree via
- * `loadLanguageTree`. On successful load it resolves to `"loaded"`. If loading fails (or an
- * exception is thrown), the resolved language is added to `unsupportedLanguages`, a warning is
- * logged, and the promise resolves to `"unsupported"`.
  *
- * Side effects:
- * - May add the resolved language to the `unsupportedLanguages` set when loading fails or the
- *   language is unsupported.
- * - Logs a console warning when an unexpected error occurs while loading.
+ * State machine per canonical language:
+ * 1. Core/registered → "loaded" immediately.
+ * 2. Not in catalog → "unsupported" (permanent; no network, no retry).
+ * 3. Catalog + baseUrl=null → "unavailable" (fetch-disabled; no network, no retry).
+ * 4. Catalog + baseUrl set → in-flight; concurrent callers share one promise.
+ *    - Success → "loaded"
+ *    - Transient failure (no retry in WU2) → "unavailable" (retry-exhausted)
  *
- * This function never throws; errors are caught and mapped to the `"unsupported"` result.
+ * Generation counters invalidate stale in-flight work when base URL changes
+ * or a grammar is manually registered.
  *
- * @param language - The language identifier to ensure (will be normalized via `resolveLanguage`).
- * @returns A promise that resolves to `"loaded"` if the grammar is available or successfully loaded,
- *          or `"unsupported"` if the grammar could not be found or loaded.
+ * @param language - The language identifier to ensure (normalized via resolveLanguage).
+ * @returns A promise that resolves to a GrammarLoadResult.
  */
 export /**
         *
         */
 const ensurePrismLanguage = async (
   language: string,
-): Promise<PrismLoadResult> => {
+): Promise<GrammarLoadResult> => {
   /**
    *
    */
   const resolved = resolveLanguage(language);
 
-  // Grammar already registered — Prism core or a previously loaded component.
-  if (CORE_LANGUAGES.has(resolved) || prismLanguagesTyped[resolved]) return "loaded";
+  // 1. Already available — no network needed.
+  if (CORE_LANGUAGES.has(resolved) || prismLanguagesTyped[resolved]) {
+    return { status: "loaded" };
+  }
 
-  if (unsupportedLanguages.has(resolved)) return "unsupported";
+  // 2. Catalog-miss → permanently unsupported; never touches network.
+  if (!isCatalogLanguage(resolved)) {
+    failedLanguages.add(resolved);
+    return { reason: "catalog-miss", status: "unsupported" };
+  }
 
+  // 3. Fetch disabled — no network, no retry.
+  // isCatalogLanguage is already true, so this means a catalog language
+  // when baseUrl is null. We short-circuit without any import attempt.
+  // (resolveCdnThunk returns undefined when baseUrl is null, but we
+  // check here explicitly so the result is immediate and deterministic.)
+  /**
+   *
+   */
+  const cdnThunk = resolveCdnThunk(resolved);
+  if (cdnThunk === undefined) {
+    return { attempts: 0, reason: "fetch-disabled", status: "unavailable" };
+  }
+
+  // 3b. Known-failed — permanent failure (catalog-miss or retry-exhausted).
+  // The failedLanguages set is never cleared except by registerPrismGrammar.
+  if (failedLanguages.has(resolved)) {
+    return { attempts: 1, reason: "retry-exhausted", status: "unavailable" };
+  }
+
+  // 4. In-flight deduplication: share one promise per canonical key.
+  /**
+   *
+   */
+  const existing = inFlightPromises.get(resolved);
+  if (existing) return existing;
+
+  /**
+   *
+   */
+  const gen = languageGenerations.get(resolved) ?? 0;
+  /**
+   *
+   */
+  const promise = loadWithGeneration(resolved, gen);
+  inFlightPromises.set(resolved, promise);
+
+  return promise;
+};
+
+/**
+ * Wraps loadLanguageTree with generation validation.
+ * If the generation changed while the promise was in flight,
+ * the result is discarded and a fresh load is started.
+ */
+const loadWithGeneration = async (
+  resolved: string,
+  gen: number,
+): Promise<GrammarLoadResult> => {
   try {
     /**
      *
      */
-    const isLanguageLoaded = await loadLanguageTree(resolved);
-    if (isLanguageLoaded) return "loaded";
-
-    unsupportedLanguages.add(resolved);
-    return "unsupported";
+    const result = await loadLanguageTree(resolved);
+    if (result !== null) {
+      // Stale generation — discard this result.
+      if (languageGenerations.get(resolved) !== gen) {
+        inFlightPromises.delete(resolved);
+        return await ensurePrismLanguage(resolved);
+      }
+      return result;
+    }
+    // Success
+    if (languageGenerations.get(resolved) !== gen) {
+      inFlightPromises.delete(resolved);
+      return await ensurePrismLanguage(resolved);
+    }
+    return { status: "loaded" };
   } catch {
-    unsupportedLanguages.add(resolved);
-    console.warn(
-      `[code-tab] Prism grammar not found for "${language}" — rendering as plain text.`,
-    );
-    return "unsupported";
+    if (languageGenerations.get(resolved) !== gen) {
+      inFlightPromises.delete(resolved);
+      return await ensurePrismLanguage(resolved);
+    }
+    // Mark as permanently failed so subsequent calls don't retry.
+    failedLanguages.add(resolved);
+    return { attempts: 1, reason: "retry-exhausted", status: "unavailable" };
+  } finally {
+    inFlightPromises.delete(resolved);
   }
 };

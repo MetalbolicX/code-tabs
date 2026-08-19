@@ -10,8 +10,8 @@ import { setGrammarBaseUrl as loaderSetGrammarBaseUrl } from "@/utils/prism-lang
  *   `() => import("https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-elixir.min.js")`.
  */
 export /**
-         *
-         */
+        *
+        */
 const registerLanguage = (language: string, loader: () => Promise<unknown>): void => {
   /**
    *
@@ -30,8 +30,8 @@ const registerLanguage = (language: string, loader: () => Promise<unknown>): voi
  *             pass null to disable auto-fetch for CSP-locked or fully offline environments.
  */
 export /**
-         *
-         */
+        *
+        */
 const setGrammarBaseUrl = (url: null | string): void => {
   loaderSetGrammarBaseUrl(url);
 };
