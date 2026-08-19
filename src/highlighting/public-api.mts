@@ -1,6 +1,7 @@
 import type { GrammarRegistry } from "@/highlighting/port.mjs";
 
 import { getHighlighter, setHighlighter } from "@/highlighting/registry.mjs";
+import { setGrammarBaseUrl as loaderSetGrammarBaseUrl } from "@/utils/prism-language-loader.mjs";
 
 /**
  * Registers a grammar loader with the active engine (when supported).
@@ -9,8 +10,8 @@ import { getHighlighter, setHighlighter } from "@/highlighting/registry.mjs";
  *   `() => import("https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-elixir.min.js")`.
  */
 export /**
-        *
-        */
+         *
+         */
 const registerLanguage = (language: string, loader: () => Promise<unknown>): void => {
   /**
    *
@@ -23,6 +24,18 @@ const registerLanguage = (language: string, loader: () => Promise<unknown>): voi
   }
 };
 
+/**
+ * Configures runtime auto-fetch of non-bundled Prism grammars from a CDN.
+ * @param url - Component base URL (e.g. "https://my-cdn.example.com/components/");
+ *             pass null to disable auto-fetch for CSP-locked or fully offline environments.
+ */
+export /**
+         *
+         */
+const setGrammarBaseUrl = (url: null | string): void => {
+  loaderSetGrammarBaseUrl(url);
+};
+
 export { getHighlighter, setHighlighter };
 
 /**
@@ -33,6 +46,7 @@ declare global {
   interface Window {
     codeTabs: {
       registerLanguage: typeof registerLanguage;
+      setGrammarBaseUrl: typeof setGrammarBaseUrl;
       setHighlighter: typeof setHighlighter;
     };
   }
