@@ -162,7 +162,7 @@ export class CodeBlock extends HTMLElement {
       /**
        *
        */
-      const tabButton = document.createElement("button");
+      const tabButton = this.ownerDocument.createElement("button");
       tabButton.setAttribute("role", "tab");
       tabButton.id = `tab-${i}`;
       tabButton.setAttribute("aria-controls", `tabPanel-${i}`);
