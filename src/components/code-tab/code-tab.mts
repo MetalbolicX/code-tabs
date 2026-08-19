@@ -10,6 +10,7 @@ import {
 } from "@/components/shared/shadow-template.mjs";
 import { onGrammarRegistered } from "@/highlighting/grammar-events.mjs";
 import { getHighlighter } from "@/highlighting/registry.mjs";
+import { injectEditorStyles } from "@/utils/editor-styles.mjs";
 import {
   encodeHtml,
   extractCodeContent,
@@ -44,6 +45,10 @@ export class CodeTab extends HTMLElement {
     attachShadowRoot(this);
   }
 
+  public adoptedCallback(): void {
+    injectEditorStyles(this.ownerDocument);
+  }
+
   /**
    *
    */
@@ -61,10 +66,10 @@ export class CodeTab extends HTMLElement {
     this.#cacheDomReferences();
     this.#bindEvents();
     void this.#applyHighlighting();
+
+    injectEditorStyles(this.ownerDocument);
   }
 
-  /**
-   
   /**
    *
    */
@@ -155,30 +160,18 @@ export class CodeTab extends HTMLElement {
    * @returns void
    */
   #bindThemeErrorHandler(): void {
-    /**
-     *
-     */
     const shadowRoot = this.shadowRoot;
     if (!shadowRoot) return;
-    /**
-     *
-     */
     const linkEl = shadowRoot.querySelector<HTMLLinkElement>("link[href]");
     if (!linkEl) return;
 
-    /**
-     * Guard flag to prevent double injection.
-     */
     let fallbackInjected = false;
     linkEl.addEventListener(
       "error",
       () => {
         if (fallbackInjected) return;
         fallbackInjected = true;
-        /**
-         *
-         */
-        const fallbackStyle = getHighlighter().createFallbackStyle();
+        const fallbackStyle = getHighlighter().createFallbackStyle(this.ownerDocument);
         if (!fallbackStyle) return;
         shadowRoot.appendChild(fallbackStyle);
       },
