@@ -50,6 +50,9 @@ test.describe("artifact ESM — served from :4174 — fixed artifact", () => {
   });
 
   test("elixir code-tab reaches highlight-state=unsupported", async ({ page }) => {
+    // Abort component CDN requests so auto-fetch doesn't make network attempts in offline CI.
+    // The theme URL (/themes/) is NOT aborted so the theme-fallback assertions stay green.
+    await page.route("**/cdnjs.cloudflare.com/ajax/libs/prism/*/components/*", (route) => route.abort());
     await page.goto("http://localhost:4174/tests-e2e/fixtures/artifact-esm.html");
 
     // Elixir is not in the 21-grammar map; the component must surface unsupported.

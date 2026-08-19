@@ -2,6 +2,7 @@ import Prism from "prismjs";
 import prismComponentsRaw from "prismjs/components.json" with { type: "json" };
 
 import { notifyGrammarRegistered } from "@/highlighting/grammar-events.mjs";
+import { resolveCdnThunk, setBaseUrl } from "@/utils/prism-cdn-loader.mjs";
 
 /** Result of a {@link ensurePrismLanguage} call. */
 export type PrismLoadResult = "loaded" | "unsupported";
@@ -223,8 +224,8 @@ const prismComponentLoaders: Record<string, () => Promise<unknown>> = {
  * @param loader - Lazy import thunk, e.g. `() => import("prismjs/components/prism-elixir.min.js")`.
  */
 export /**
-        *
-        */
+         *
+         */
 const registerPrismGrammar = (language: string, loader: () => Promise<unknown>): void => {
   if (typeof language !== "string" || language.length === 0) {
     console.warn("[code-tabs] registerLanguage ignored: name must be a non-empty string.");
@@ -236,14 +237,28 @@ const registerPrismGrammar = (language: string, loader: () => Promise<unknown>):
 };
 
 /**
+ * Configures runtime auto-fetch of non-bundled grammars.
+ * - url: component base (e.g. "https://my-cdn.example.com/components/")
+ * - null: disables auto-fetch (CSP-locked or fully offline consumers)
+ * Changing the base clears the unsupported-languages cache so previously
+ * failed languages are attempted again.
+ */
+export /**
+         *
+         */
+const setGrammarBaseUrl = (url: null | string): void => {
+  setBaseUrl(url);
+  unsupportedLanguages.clear();
+};
+
+/**
  *
  */
 const loadPrismComponent = async (resolvedLanguage: string): Promise<boolean> => {
-  /**
-   *
-   */
-  const importComponent = prismComponentLoaders[resolvedLanguage] as (() => Promise<unknown>) | undefined;
+  const existing = prismComponentLoaders[resolvedLanguage] as (() => Promise<unknown>) | undefined;
+  const importComponent = existing ?? resolveCdnThunk(resolvedLanguage);
   if (!importComponent) return false;
+  prismComponentLoaders[resolvedLanguage] = importComponent;
 
   await importComponent();
   return true;

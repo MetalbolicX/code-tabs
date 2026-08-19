@@ -43,9 +43,7 @@ The entrypoint also calls `injectEditorStyles()` so page editors render a readab
 
 ### Using from a CDN
 
-The prebuilt ESM bundle self-contains Prism core and 21 common grammars as relative-URL chunks. Load the entry module directly — no import map, no global Prism required for the bundled languages.
-
-#### Direct ESM import (recommended — works out of the box)
+The prebuilt ESM bundle ships with Prism core and 21 common grammars as relative-URL chunks. Drop in `dist/index.mjs`; the 21 bundled languages work out of the box. Any other language from Prism's catalog of 297 grammars — Erlang, Elixir, Rust, and more — auto-fetches from cdnjs on first use. No import map, no global Prism, no configuration needed for the common case.
 
 ```html
 <script type="module">
@@ -53,11 +51,31 @@ The prebuilt ESM bundle self-contains Prism core and 21 common grammars as relat
 </script>
 ```
 
-The 21 grammars ship as `prism-{lang}.min-HASH.mjs` chunks next to `index.mjs` and are lazy-loaded by the component. Supported languages: `markup`, `css`, `clike`, `javascript`, `typescript`, `jsx`, `tsx`, `json`, `yaml`, `python`, `java`, `c`, `cpp`, `csharp`, `go`, `rust`, `ruby`, `php`, `sql`, `bash`, `markdown`.
+The 21 bundled grammars are `prism-{lang}.min-HASH.mjs` chunks. All other catalog languages are fetched from `https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/components/` on demand.
 
-#### Recipe 1 — Global Prism + autoloader
+#### Opt-out and self-hosting
 
-For grammars outside the 21 bundled languages, load Prism core and the official autoloader plugin from CDN alongside the component. The component detects a consumer-provided `window.Prism` (including the autoloader plugin) via a snapshot taken before the bundled core clobbers it, and uses it for every language the autoloader fetches. The autoloader fetches grammars asynchronously; the adapter polls until the grammar arrives and re-highlights automatically.
+Disable auto-fetch entirely (CSP-locked or fully offline):
+
+```js
+import { setGrammarBaseUrl } from "https://cdn.jsdelivr.net/npm/code-tabs@latest/dist/index.mjs";
+// or via the global:
+window.codeTabs.setGrammarBaseUrl(null);
+```
+
+Point auto-fetch at your own CDN:
+
+```js
+setGrammarBaseUrl("https://my-cdn.example.com/components/");
+// or:
+window.codeTabs.setGrammarBaseUrl("https://my-cdn.example.com/components/");
+```
+
+If a fetch is blocked or fails, the tab renders as plain text with `highlight-state="unsupported"` and a console warning. There is no retry on the same page load.
+
+#### Advanced: Global Prism + autoloader
+
+Load Prism core and the official autoloader plugin from CDN alongside the component. Useful when you already run your own global Prism with an autoloader setup.
 
 ```html
 <!-- Load Prism core and autoloader from cdnjs -->
@@ -70,9 +88,9 @@ For grammars outside the 21 bundled languages, load Prism core and the official 
 </script>
 ```
 
-#### Recipe 2 — `registerLanguage` with URL imports
+#### Advanced: `registerLanguage` with URL imports
 
-For grammars outside the 21 bundled languages, register a custom loader at runtime. Works in any environment that supports dynamic `import()` from absolute URLs. No global Prism required.
+Register a custom grammar loader explicitly. The npm/bundler idiom — also works for CDN consumers who want precise control.
 
 ```html
 <script type="module">
