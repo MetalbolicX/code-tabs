@@ -117,12 +117,14 @@ describe("ensurePrismLanguage", () => {
     /**
      *
      */
-    const result = await ensurePrismLanguage("definitely-not-a-language");
-    expect(result).toBe("unsupported");
+    const result = await ensurePrismLanguage("definitely-not-a-language") as { status: string };
+    expect(result.status).toBe("unsupported");
   });
 
   it("does not throw for an unsupported language", async () => {
-    await expect(ensurePrismLanguage("nonexistent-lang-12345")).resolves.toBe("unsupported");
+    await expect(
+      ensurePrismLanguage("nonexistent-lang-12345"),
+    ).resolves.toMatchObject({ status: "unsupported" });
   });
 
   it('returns "loaded" for typescript (static grammar import map)', async () => {
@@ -131,7 +133,7 @@ describe("ensurePrismLanguage", () => {
      * grammar loader is a plain () => import("prismjs/components/prism-typescript.min.js")
      * function — testable under Vitest without a Vite runtime.
      */
-    const result = await ensurePrismLanguage("typescript");
-    expect(result).toBe("loaded");
+    const result = await ensurePrismLanguage("typescript") as { status: string };
+    expect(result.status).toBe("loaded");
   });
 });
