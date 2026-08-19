@@ -41,22 +41,22 @@ Chain strategy: pending
 
 ## Phase 3: WU3 — Style Lifecycle + Port Widening
 
-- [ ] 3.1 **RED** — create `tests/editor-styles.test.mts` (scenarios 1 no-arg `injectEditorStyles()`, 4 A→B→A idempotency, 6 missing `adoptedStyleSheets` → head `<style>`, no throw) and extend `tests/document-ownership.test.mts` (scenario 5 connect/disconnect/adopt churn dedup).
+- [x] 3.1 **RED** — create `tests/editor-styles.test.mts` (scenarios 1 no-arg `injectEditorStyles()`, 4 A→B→A idempotency, 6 missing `adoptedStyleSheets` → head `<style>`, no throw) and extend `tests/document-ownership.test.mts` (scenario 5 connect/disconnect/adopt churn dedup).
   - Test: `pnpm exec vitest run tests/editor-styles.test.mts tests/document-ownership.test.mts` → fails (no `target` param, no per-document state). Harness: N/A — unit layer. Rollback: delete/trim tests. Review: Medium (~150 lines).
-- [ ] 3.2 **GREEN** — `src/utils/editor-styles.mts`: `injectEditorStyles(target?: Document)` with `target ?? document`, `WeakMap<Document, CSSStyleSheet | HTMLStyleElement>` state, target-realm `CSSStyleSheet`, try/catch `<style>` fallback (decisions a/c).
+- [x] 3.2 **GREEN** — `src/utils/editor-styles.mts`: `injectEditorStyles(target?: Document)` with `target ?? document`, `WeakMap<Document, CSSStyleSheet | HTMLStyleElement>` state, target-realm `CSSStyleSheet`, try/catch `<style>` fallback (decisions a/c).
   - Test: scenarios 1/4/6 pass focused. Harness: N/A — unit layer. Rollback: revert file; `src/index.mts:7` call shape unchanged. Review: Medium (~60 lines).
-- [ ] 3.3 **GREEN** — widen `createFallbackStyle(target?: Document)` in `src/highlighting/port.mts`; `src/highlighting/adapters/prism-adapter.mts` uses `target ?? document` (decision d).
+- [x] 3.3 **GREEN** — widen `createFallbackStyle(target?: Document)` in `src/highlighting/port.mts`; `src/highlighting/adapters/prism-adapter.mts` uses `target ?? document` (decision d).
   - Test: `pnpm run type-check` passes (source-compatible widening) + `pnpm test`. Harness: N/A — unit layer. Rollback: revert both files. Review: Low (~20 lines).
-- [ ] 3.4 **GREEN** — `code-block.mts`/`code-tab.mts`: `injectEditorStyles(this.ownerDocument)` at end of `connectedCallback` + thin `adoptedCallback()`; `bindThemeErrorHandler` passes `this.ownerDocument`; commit `feat(utils)` (decision b).
+- [x] 3.4 **GREEN** — `code-block.mts`/`code-tab.mts`: `injectEditorStyles(this.ownerDocument)` at end of `connectedCallback` + thin `adoptedCallback()`; `bindThemeErrorHandler` passes `this.ownerDocument`; commit `feat(utils)` (decision b).
   - Test: `pnpm test` → scenario 5 passes. Harness: N/A — unit layer. Rollback: revert style-ensure lines only; WU2 ownership untouched. Review: Medium (~45 lines).
 
 ## Phase 4: WU4 — Real-Browser Adoption Proof + Docs
 
-- [ ] 4.1 Create `tests-e2e/fixtures/owner-document-adoption.html`: same-origin iframe importing the ESM bundle with classes registered in the iframe realm; bundled `js` grammar only (offline).
+- [x] 4.1 Create `tests-e2e/fixtures/owner-document-adoption.html`: same-origin iframe importing the ESM bundle with classes registered in the iframe realm; bundled `js` grammar only (offline).
   - Test: N/A — fixture consumed by 4.2. Harness: served by Playwright `:4174` static webServer. Rollback: delete fixture. Review: Low (~60 lines).
-- [ ] 4.2 Create `tests-e2e/src-owner-document.spec.ts` (offline, no `@online`): scenario 2 registry fallback proof + scenario 3 adopted A→B (render, click, `highlight-state`, selection, copy) + scenario 5 e2e pass.
+- [x] 4.2 Create `tests-e2e/src-owner-document.spec.ts` (offline, no `@online`): scenario 2 registry fallback proof + scenario 3 adopted A→B (render, click, `highlight-state`, selection, copy) + scenario 5 e2e pass.
   - Test: `pnpm exec playwright test tests-e2e/src-owner-document.spec.ts` → green. Harness: same command (real Chromium). Rollback: delete spec + fixture. Review: Medium (~90 lines).
-- [ ] 4.3 `README.md`: add decision (e) support statement — same-origin + pre-registration recipe, cross-origin unsupported.
+- [x] 4.3 `README.md`: add decision (e) support statement — same-origin + pre-registration recipe, cross-origin unsupported.
   - Test: `pnpm run lint` clean. Harness: N/A — docs. Rollback: revert README section. Review: Low (~20 lines).
-- [ ] 4.4 Final gates: `pnpm run validate && pnpm run tsdown:build && pnpm test:e2e:offline` → exit 0; commit `test(e2e)`/`docs`.
+- [x] 4.4 Final gates: `pnpm run validate && pnpm run tsdown:build && pnpm test:e2e:offline` → exit 0; commit `test(e2e)`/`docs`.
   - Test: the gate commands. Harness: same. Rollback: N/A — verification only. Review: Low.
