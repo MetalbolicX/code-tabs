@@ -61,6 +61,23 @@ describe("prism-cdn-loader", () => {
     });
   });
 
+  describe("isCatalogLanguage", () => {
+    it("returns true for erlang (catalog language)", async () => {
+      const cdn = await import("@/utils/prism-cdn-loader.mjs");
+      expect(cdn.isCatalogLanguage("erlang")).toBe(true);
+    });
+
+    it("returns false for notalang (not in catalog)", async () => {
+      const cdn = await import("@/utils/prism-cdn-loader.mjs");
+      expect(cdn.isCatalogLanguage("notalang")).toBe(false);
+    });
+
+    it("returns false for meta (the only non-language entry)", async () => {
+      const cdn = await import("@/utils/prism-cdn-loader.mjs");
+      expect(cdn.isCatalogLanguage("meta")).toBe(false);
+    });
+  });
+
   describe("map-miss fallback", () => {
     it("registered thunks keep priority: CDN is not consulted for a registered language", async () => {
       const cdn = await import("@/utils/prism-cdn-loader.mjs");

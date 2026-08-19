@@ -32,7 +32,8 @@ const buildGrammarUrl = (language: string): null | string =>
  * (all 297 entries are objects; the "meta" key is skipped).
  */
 const isCatalogLanguage = (language: string): boolean => {
-  const definition = (prismComponentsRaw as Record<string, unknown>)[language];
+  if (language === "meta") return false;
+  const definition = (prismComponentsRaw.languages as Record<string, unknown>)[language];
   return typeof definition === "object" && definition !== null;
 };
 
