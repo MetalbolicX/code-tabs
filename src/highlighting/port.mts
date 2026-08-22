@@ -12,8 +12,10 @@ export interface GrammarRegistry {
 export interface Highlighter {
   /**
    * Minimal fallback <style> injected when themeUrl fails to load; null means no fallback exists.
+   * When a target Document is supplied, the element is created in that document's realm.
+   * Omitting the argument (or passing undefined) uses the global document.
    */
-  createFallbackStyle(): HTMLStyleElement | null;
+  createFallbackStyle(target?: Document): HTMLStyleElement | null;
   /**
    * Ensures the grammar is available, assigns the language class to codeElement,
    * and highlights the root subtree. Never throws; failures resolve as "unsupported".

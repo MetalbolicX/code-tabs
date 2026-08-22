@@ -6,6 +6,7 @@ import {
   renderShadowTemplate,
   syncDisabledFlag,
 } from "@/components/shared/shadow-template.mjs";
+import { injectEditorStyles } from "@/utils/editor-styles.mjs";
 
 /**
  *
@@ -24,6 +25,10 @@ export class CodeBlock extends HTMLElement {
   constructor() {
     super();
     attachShadowRoot(this);
+  }
+
+  public adoptedCallback(): void {
+    injectEditorStyles(this.ownerDocument);
   }
 
   /**
@@ -52,6 +57,8 @@ export class CodeBlock extends HTMLElement {
     this.#createTabButtons();
     this.#bindEvents();
     this.#renderTabState();
+
+    injectEditorStyles(this.ownerDocument);
   }
 
   /**
@@ -162,7 +169,7 @@ export class CodeBlock extends HTMLElement {
       /**
        *
        */
-      const tabButton = document.createElement("button");
+      const tabButton = this.ownerDocument.createElement("button");
       tabButton.setAttribute("role", "tab");
       tabButton.id = `tab-${i}`;
       tabButton.setAttribute("aria-controls", `tabPanel-${i}`);

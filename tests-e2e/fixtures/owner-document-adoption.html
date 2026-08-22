@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="UTF-8" /><title>Owner-Document Adoption — parent</title></head>
+  <body>
+    <h1>code-tabs — same-origin adoption proof</h1>
+
+    <!-- Primary document: code-tabs with bundled ESM bundle (offline-safe — js grammar bundled) -->
+    <code-block id="primary-block">
+      <code-tab data-label="JS" data-language="javascript">
+        <template>const greeting = (name = "World") => `Hello, ${name}!`;</template>
+      </code-tab>
+    </code-block>
+
+    <!-- Same-origin iframe: loads the same ESM bundle, iframe realm gets its own code-tabs -->
+    <iframe id="adoption-iframe" src="/tests-e2e/fixtures/owner-document-iframe.html" style="width:100%;border:none;min-height:200px;background:#f5f5f5;"></iframe>
+
+    <script type="module" src="/dist/index.mjs"></script>
+  </body>
+</html>

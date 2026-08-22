@@ -40,11 +40,12 @@ if (consumerSnapshot && (globalThis as { Prism?: unknown }).Prism !== consumerSn
  * and fallback CSS injection.
  */
 const prismAdapter: GrammarRegistry & Highlighter = {
-  createFallbackStyle() {
+  createFallbackStyle(target?: Document) {
     /**
      *
      */
-    const style = document.createElement("style");
+    const doc = target ?? document;
+    const style = doc.createElement("style");
     style.setAttribute("data-prism-fallback", "");
     style.textContent = PRISM_FALLBACK_CSS;
     return style;

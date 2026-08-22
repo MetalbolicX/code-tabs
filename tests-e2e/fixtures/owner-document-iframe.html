@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="UTF-8" /><title>Owner-Document Adoption — iframe child</title></head>
+  <body>
+    <code-block id="iframe-child-block">
+      <code-tab data-label="JS" data-language="javascript">
+        <template>const greeting = (name = "World") => `Hello, ${name}!`;</template>
+      </code-tab>
+      <code-tab data-label="TypeScript" data-language="typescript">
+        <template>const greet = (name: string): string => `Hello, ${name}!`;</template>
+      </code-tab>
+    </code-block>
+    <script type="module" src="/dist/index.mjs"></script>
+  </body>
+</html>

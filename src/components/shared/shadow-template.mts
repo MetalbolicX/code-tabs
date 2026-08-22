@@ -28,7 +28,7 @@ const renderShadowTemplate = (
 ): void => {
   shadowRoot.replaceChildren();
   shadowRoot.appendChild(
-    document.createRange().createContextualFragment(templateHTML),
+    shadowRoot.ownerDocument.createRange().createContextualFragment(templateHTML),
   );
 };
 

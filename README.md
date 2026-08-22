@@ -135,6 +135,22 @@ Each `<code-tab>` must host a single `<template>` child. The component runs `ext
 - `selectTab(index: number)`: Public method that validates the index, ignores invalid values or the disabled state, updates `aria-selected`, and switches the visible panel.
 - Custom properties such as `--tabs-border-color`, `--tabs-accent`, and others let you restyle the tab chrome without touching the shadow DOM.
 
+### Same-Origin iframe Adoption
+
+`code-tabs` supports same-origin documents (such as same-origin iframes) whose realm's `customElements` registry has `code-block`/`code-tab` registered **before** creation. The canonical recipe:
+
+```html
+<!-- In the parent page -->
+<iframe src="/path/to/iframe.html"></iframe>
+
+<!-- In iframe.html -->
+<script type="module" src="/path/to/dist/index.mjs"></script>
+```
+
+Inside the iframe, import the same ESM bundle so the classes are registered in the iframe's realm. Styles are installed per-document (idempotent, GC-safe via `WeakMap`). Adopted style sheets (`CSSStyleSheet`) are used when available; a `<style>` fallback is injected into the document `head` otherwise.
+
+**Cross-origin iframes are not supported** — they require a polyfill for `adoptedStyleSheets` and `customElements`, which is out of scope.
+
 ### `<code-tab>` attributes
 
 - `data-label`: The text that populates the corresponding tab button.
