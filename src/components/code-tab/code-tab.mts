@@ -121,11 +121,28 @@ export class CodeTab extends HTMLElement {
     } else {
       this.setAttribute("data-prism-supported", "false");
       this.setAttribute("highlight-state", "unsupported");
+      /**
+       * Detail includes reason and attempts when the adapter applied bounded
+       * retry (WU3) and the grammar was unavailable after exhausting retries.
+       */
+      const detail: { attempts?: number; language: string; reason?: string } = {
+        language: prismLanguage,
+      };
+      // outcome is not "highlighted" here — narrow to "unsupported" or the
+      // unavailable object by checking the status property directly.
+      if ((outcome as { status?: string }).status === "unavailable") {
+        /**
+         * Narrowed to the WU3 unavailable outcome carrying retry detail.
+         */
+        const unavailable = outcome as { attempts: number; reason: string; status: "unavailable" };
+        detail.attempts = unavailable.attempts;
+        detail.reason = unavailable.reason;
+      }
       this.dispatchEvent(
         new CustomEvent("highlight-error", {
           bubbles: false,
           composed: true,
-          detail: { language: prismLanguage },
+          detail,
         }),
       );
       this.#watchForGrammarRegistration();

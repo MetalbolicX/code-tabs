@@ -71,7 +71,7 @@ setGrammarBaseUrl("https://my-cdn.example.com/components/");
 window.codeTabs.setGrammarBaseUrl("https://my-cdn.example.com/components/");
 ```
 
-If a fetch is blocked or fails, the tab renders as plain text with `highlight-state="unsupported"` and a console warning. There is no retry on the same page load.
+If a fetch is blocked or fails, the tab renders as plain text with `highlight-state="unsupported"` and a `highlight-error` event is dispatched (see below). **Bounded retry** applies to catalog-language CDN failures: up to 3 attempts with a fixed 1 s delay between each attempt. After exhaustion, `highlight-state` becomes `"unsupported"` and no further automatic retries occur on the same page load.
 
 #### Advanced: Global Prism + autoloader
 
@@ -151,6 +151,34 @@ Each `<code-tab>` must host a single `<template>` child. The component runs `ext
 - Listen for attribute changes (`alignment`, `disabled`) if you need to mirror the state in external controls.
 - Inspect `codeTabElement.getAttribute("data-prism-supported")` to decide whether to render an additional warning or styling for unsupported languages.
 
+### `highlight-error` event
+
+When a grammar cannot be loaded, the `<code-tab>` element dispatches a `highlight-error` event (composed, non-bubbling) on the element itself. The `detail` object carries structured information about the failure:
+
+```typescript
+// Catalog miss — language is not in Prism's component catalog (permanent)
+{ language: "my-lang", reason: "catalog-miss" }
+
+// Fetch disabled — setGrammarBaseUrl(null) was called (no retry)
+{ language: "my-lang", reason: "fetch-disabled" }
+
+// Retry exhausted — CDN fetch failed 3 times with 1 s delay between attempts (WU3 bounded retry)
+{ language: "my-lang", reason: "retry-exhausted", attempts: 3 }
+```
+
+Register a listener to surface user-facing messages or log telemetry:
+
+```javascript
+document.querySelectorAll("code-tab").forEach(tab => {
+  tab.addEventListener("highlight-error", (e) => {
+    const { language, reason, attempts } = e.detail;
+    console.warn(`Highlight failed for "${language}": ${reason}`, { attempts });
+  });
+});
+```
+
+Note: `reason` is `"catalog-miss"` for languages not in Prism's catalog (this is permanent and will not retry). `reason: "retry-exhausted"` only occurs when the CDN fetch fails after the bounded retry schedule.
+
 ## Extending
 
 ### Adding grammars at runtime
@@ -210,7 +238,7 @@ For `<script>` tags without ES module support, the same two functions are availa
 1. Accessible tab handling with keyboard support, `aria-*` roles, focus management, and guard rails for the disabled state.
 2. Copy-to-clipboard control with live tooltip feedback and a fallback label (`"Copy failed"`) when the Clipboard API rejects.
 3. Automatic dedenting + HTML encoding of the `<template>` payload via `extractCodeContent()`/`encodeHtml()` so you no longer need to manually escape `<`/`>` inside your CMS payloads.
-4. Prism-based syntax highlighting that lazy-loads the required language components (`ensurePrismLanguage()` walks the dependency graph and caches the load result) and gracefully falls back to `language-none` when a grammar is missing.
+4. Prism-based syntax highlighting that lazy-loads the required language components (`ensurePrismLanguage()` walks the dependency graph and caches the load result) and gracefully falls back to `language-none` when a grammar is missing. CDN fetch failures use **bounded retry** (3 attempts, 1 s fixed delay) before marking the grammar unavailable; the `highlight-error` event carries structured `{language, reason, attempts?}` detail.
 5. A small set of CSS custom properties (`--tabs-*`) plus the `injectEditorStyles()` helper to keep marketing editors from seeing a blank embed.
 
 ## Development
