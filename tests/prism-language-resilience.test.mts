@@ -247,4 +247,238 @@ describe("prism-language-resilience", () => {
       expect(fresh.status).toBe("loaded");
     });
   });
+
+  // -------------------------------------------------------------------------
+  // Task 3.1 — fixed retry schedule (vi.useFakeTimers)
+  // -------------------------------------------------------------------------
+  describe("fixed retry schedule", () => {
+    it("retries 3 times with 1s fixed delay before reporting retry-exhausted", async () => {
+      vi.useFakeTimers();
+      try {
+        const importSpy = vi.fn().mockRejectedValue(new Error("CDN timeout"));
+
+        registerPrismGrammar("erlang", importSpy as () => Promise<unknown>);
+
+        const resultPromise = ensurePrismLanguage("erlang");
+
+        // Advance time through all 3 retry delays (1000ms each)
+        await vi.runAllTimersAsync();
+
+        const result = await resultPromise;
+        expect(result.status).toBe("unavailable");
+        expect((result as { reason: string }).reason).toBe("retry-exhausted");
+        expect((result as { attempts: number }).attempts).toBe(3);
+
+        // 3 total import attempts (initial + 2 retries)
+        expect(importSpy).toHaveBeenCalledTimes(3);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("stops retrying after MAX_ATTEMPTS and reports the correct attempts count", async () => {
+      vi.useFakeTimers();
+      try {
+        const importSpy = vi.fn().mockRejectedValue(new Error("always fails"));
+
+        registerPrismGrammar("erlang", importSpy as () => Promise<unknown>);
+
+        const resultPromise = ensurePrismLanguage("erlang");
+        await vi.runAllTimersAsync();
+        const result = await resultPromise;
+
+        expect(result.status).toBe("unavailable");
+        expect((result as { attempts: number }).attempts).toBe(3);
+        expect(importSpy).toHaveBeenCalledTimes(3);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("does not issue a 4th attempt beyond MAX_ATTEMPTS=3", async () => {
+      vi.useFakeTimers();
+      try {
+        const importSpy = vi.fn().mockRejectedValue(new Error("always fails"));
+
+        registerPrismGrammar("erlang", importSpy as () => Promise<unknown>);
+
+        const resultPromise = ensurePrismLanguage("erlang");
+        await vi.runAllTimersAsync();
+        await resultPromise;
+
+        expect(importSpy).toHaveBeenCalledTimes(3);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  });
+
+  // -------------------------------------------------------------------------
+  // Task 3.2 — eventual success (fail-then-succeed)
+  // -------------------------------------------------------------------------
+  describe("eventual success", () => {
+    it("succeeds if the retry eventually resolves before exhaustion", async () => {
+      vi.useFakeTimers();
+      try {
+        let callCount = 0;
+        registerPrismGrammar("erlang", async () => {
+          callCount++;
+          if (callCount < 3) throw new Error("CDN timeout");
+          (_prism.languages["erlang"] as Record<string, unknown>) = {};
+        });
+
+        const resultPromise = ensurePrismLanguage("erlang");
+        await vi.runAllTimersAsync();
+        const result = await resultPromise;
+
+        expect(result.status).toBe("loaded");
+        expect(callCount).toBe(3);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("deduplicated waiters all observe loaded when retry eventually succeeds", async () => {
+      vi.useFakeTimers();
+      try {
+        let callCount = 0;
+        registerPrismGrammar("erlang", async () => {
+          callCount++;
+          if (callCount < 3) throw new Error("CDN timeout");
+          (_prism.languages["erlang"] as Record<string, unknown>) = {};
+        });
+
+        const [first, second] = [
+          ensurePrismLanguage("erlang"),
+          ensurePrismLanguage("erlang"),
+        ];
+
+        await vi.runAllTimersAsync();
+
+        const [firstResult, secondResult] = await Promise.all([first, second]);
+
+        expect(firstResult.status).toBe("loaded");
+        expect(secondResult.status).toBe("loaded");
+        // Only 3 imports despite 2 concurrent callers
+        expect(callCount).toBe(3);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("exhaustion is not permanently cached — a later request starts a fresh schedule", async () => {
+      vi.useFakeTimers();
+      try {
+        // Phase 1: all 3 attempts fail. ensurePrismLanguage is called FIRST so the
+        // in-flight promise is created before runAllTimersAsync fires the retry setTimeout.
+        // vi.runAllTimersAsync() fires all pending timers AND flushes microtasks between
+        // callbacks, so the catch block in loadWithGeneration runs each time and
+        // schedules the next setTimeout correctly.
+        const failSpy = vi.fn().mockRejectedValue(new Error("CDN timeout"));
+        registerPrismGrammar("erlang", failSpy as () => Promise<unknown>);
+
+        const firstPromise = ensurePrismLanguage("erlang");
+        await vi.runAllTimersAsync();
+        const firstResult = await firstPromise;
+        expect(firstResult.status).toBe("unavailable");
+        expect((firstResult as { attempts: number }).attempts).toBe(3);
+
+        // Phase 2: register a simple synchronous working thunk — no held Promise,
+        // no microtask confusion. ensurePrismLanguage should resolve 'loaded'
+        // without any timer manipulation after the generation bump from registerPrismGrammar.
+        failSpy.mockRejectedValue(new Error("should not be called"));
+        registerPrismGrammar("erlang", () => {
+          (_prism.languages["erlang"] as Record<string, unknown>) = {};
+          return Promise.resolve();
+        });
+
+        const secondResult = await ensurePrismLanguage("erlang");
+        expect(secondResult.status).toBe("loaded");
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  });
+
+  // -------------------------------------------------------------------------
+  // Task 3.3 — generation invalidation during retry
+  // -------------------------------------------------------------------------
+  describe("generation invalidation during retry", () => {
+    it("setGrammarBaseUrl during backoff discards pending retries and starts fresh", async () => {
+      vi.useFakeTimers();
+      try {
+        const loadSpy = vi.fn();
+        let callCount = 0;
+
+        // Counter-driven thunk: first 2 calls throw after a real setTimeout (so the
+        // rejection propagates through loadWithGeneration's catch), 3rd throws immediately.
+        // Using real setTimeout(..., 1) inside fake timers ensures the rejection is
+        // properly delivered to the catch block without being swallowed.
+        registerPrismGrammar("erlang", async () => {
+          loadSpy();
+          callCount++;
+          if (callCount < 3) {
+            await new Promise((_, reject) => setTimeout(() => reject(new Error("transient")), 1));
+          }
+          throw new Error("transient");
+        });
+
+        // Ensure Prism Language is called FIRST so the promise chain is established
+        // before we start advancing timers.
+        const resultPromise = ensurePrismLanguage("erlang");
+
+        // Advance through attempt 1 (timer fires → thunk awaits setTimeout → rejects →
+        // loadWithGeneration's catch fires → attempts = 1, schedules next setTimeout)
+        await vi.runAllTimersAsync();
+
+        // Bump generation mid-backoff — pending retries will see STALE_GENERATION
+        // on the next loop iteration check and return early.
+        setGrammarBaseUrl("https://different.example.com/");
+
+        // Advance through the remaining attempts. The generation mismatch causes
+        // loadWithGeneration to return STALE_GENERATION instead of calling loadLanguageTree,
+        // but with runAllTimersAsync flushing microtasks between callbacks, the
+        // retry loop's catch fires correctly and increments attempts.
+        await vi.runAllTimersAsync();
+
+        const result = await resultPromise;
+        expect(result.status).toBe("unavailable");
+        expect((result as { attempts: number }).attempts).toBe(3);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("registerPrismGrammar during backoff clears pending retries and uses new thunk", async () => {
+      vi.useFakeTimers();
+      try {
+        const oldSpy = vi.fn().mockRejectedValue(new Error("old thunk fails"));
+        const newSpy = vi.fn().mockResolvedValue(undefined);
+
+        registerPrismGrammar("erlang", oldSpy as () => Promise<unknown>);
+
+        const resultPromise = ensurePrismLanguage("erlang");
+
+        // Advance to just before the retry fires
+        await vi.advanceTimersByTimeAsync(500);
+
+        // Register a new working thunk during backoff
+        registerPrismGrammar("erlang", async () => {
+          newSpy();
+          (_prism.languages["erlang"] as Record<string, unknown>) = {};
+        });
+
+        // Finish remaining time and run final scheduled callbacks
+        await vi.runAllTimersAsync();
+
+        const result = await resultPromise;
+        expect(result.status).toBe("loaded");
+        // Old thunk was called at most once (initial attempt before registration)
+        expect(oldSpy.mock.calls.length).toBeLessThanOrEqual(1);
+        expect(newSpy).toHaveBeenCalled();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  });
 });

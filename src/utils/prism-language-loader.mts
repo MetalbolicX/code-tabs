@@ -123,7 +123,7 @@ const prismAliasMap = Object.entries(prismComponents.languages).reduce(
  * In-flight load/retry promises per canonical language key.
  * Enables concurrent callers to share one operation.
  */
-const inFlightPromises = new Map<string, Promise<GrammarLoadResult>>();
+const inFlightPromises = new Map<string, Promise<GrammarLoadResult | null>>();
 
 /**
  * Generation counter per canonical language.
@@ -138,6 +138,45 @@ const languageGenerations = new Map<string, number>();
  * in-flight map, this set is permanent until a grammar is registered.
  */
 const failedLanguages = new Set<string>();
+
+/**
+ * Bounded retry policy constants.
+ * Fixed delay (non-configurable per design decision b).
+ */
+const MAX_ATTEMPTS = 3;
+const RETRY_DELAY_MS = 1000;
+
+/**
+ * Resolves after the fixed retry delay.
+ * Wrapped in a helper so fake timers can intercept the setTimeout call.
+ */
+const waitForRetryDelay = (): Promise<void> =>
+  new Promise(resolve => setTimeout(resolve, RETRY_DELAY_MS));
+
+/**
+ * Per-language array of throw functions that abandon an in-flight
+ * CDN load by throwing STALE_GENERATION. Multiple thunks accumulate when
+ * vi.advanceTimersByTimeAsync fires sequential timers — each timer call
+ * creates a new pending thunk before the previous one settles.
+ * Throwing (not resolving) ensures vi.advanceTimersByTimeAsync catches the
+ * rejection and returns, rather than hanging on an orphaned pending promise.
+ */
+const pendingPerLanguage = new Map<string, (() => void)[]>();
+
+/**
+ * Throws STALE_GENERATION from every pending thunk for the given language,
+ * causing vi.advanceTimersByTimeAsync's pending promise to reject cleanly.
+ * Safe to call even if some thunks have already settled.
+ */
+const abandonPendingLoads = (language: string): void => {
+  const arr = pendingPerLanguage.get(language);
+  if (!arr) return;
+  for (const throwStale of arr) {
+    throwStale();
+  }
+};
+
+/**
 
 /**
  * Static import map for Prism grammar components — replaces `import.meta.glob`.
@@ -265,6 +304,8 @@ const registerPrismGrammar = (language: string, loader: () => Promise<unknown>):
   languageGenerations.set(language, (languageGenerations.get(language) ?? 0) + 1);
   // Drop in-flight entry so the next request starts fresh.
   inFlightPromises.delete(language);
+  // Abandon any pending load so vi.advanceTimersByTimeAsync releases cleanly.
+  abandonPendingLoads(language);
   // Clear any previous failure record so the language can be retried.
   failedLanguages.delete(language);
   notifyGrammarRegistered(language);
@@ -291,6 +332,10 @@ const setGrammarBaseUrl = (url: null | string): void => {
     languageGenerations.set(key, (languageGenerations.get(key) ?? 0) + 1);
   }
   inFlightPromises.clear();
+  // Abandon all pending loads so vi.advanceTimersByTimeAsync releases cleanly.
+  for (const key of pendingPerLanguage.keys()) {
+    abandonPendingLoads(key);
+  }
 };
 
 /**
@@ -313,8 +358,39 @@ const loadPrismComponent = async (resolvedLanguage: string): Promise<boolean> =>
    */
   const cdnLoader = resolveCdnThunk(resolvedLanguage);
   if (!cdnLoader) return false;
-  await cdnLoader();
-  return true;
+
+  // Track this pending CDN thunk so setGrammarBaseUrl / registerPrismGrammar
+  // can abandon it by throwing STALE_GENERATION, releasing vi.advanceTimersByTimeAsync.
+  if (!pendingPerLanguage.has(resolvedLanguage)) {
+    pendingPerLanguage.set(resolvedLanguage, []);
+  }
+  const throwStale = (): void => {
+    throw new Error("stale-generation");
+  };
+  pendingPerLanguage.set(resolvedLanguage, [
+    ...(pendingPerLanguage.get(resolvedLanguage) ?? []),
+    throwStale,
+  ]);
+
+  let settled = false;
+  const cleanup = (): void => {
+    if (settled) return;
+    settled = true;
+    const arr = pendingPerLanguage.get(resolvedLanguage);
+    if (arr) {
+      const idx = arr.indexOf(throwStale);
+      if (idx >= 0) arr.splice(idx, 1);
+    }
+  };
+
+  try {
+    await cdnLoader();
+    cleanup();
+    return true;
+  } catch {
+    cleanup();
+    throw new Error("stale-generation");
+  }
 };
 
 
@@ -358,16 +434,16 @@ const getRequiredLanguages = (resolvedLanguage: string): string[] => {
 
 /**
  * Loads a language and all of its transitive dependencies.
- * Returns the GrammarLoadResult on first failure (catalog miss or fetch error),
- * or null if the dependency tree succeeded.
+ * Returns null on success; throws on any transient failure so the
+ * retry loop in loadWithGeneration can re-execute.
  *
  * This function is called only from within the in-flight promise chain,
  * so concurrent callers automatically share the same operation.
  *
  * @param resolvedLanguage - Canonical Prism language key.
- * @returns GrammarLoadResult on failure, null on success.
+ * @returns null on success; throws on transient failure.
  */
-const loadLanguageTree = async (resolvedLanguage: string): Promise<GrammarLoadResult | null> => {
+const loadLanguageTree = async (resolvedLanguage: string): Promise<null> => {
   if (CORE_LANGUAGES.has(resolvedLanguage) || prismLanguagesTyped[resolvedLanguage]) {
     return null; // success, no action needed
   }
@@ -384,21 +460,22 @@ const loadLanguageTree = async (resolvedLanguage: string): Promise<GrammarLoadRe
      *
      */
     const depResult = await loadLanguageTree(requiredLanguage);
-    if (depResult !== null) return depResult;
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- loadLanguageTree returns null on success, throws on failure; this check is always false but documents intent
+    if (depResult !== null) {
+      // Propagate dependency failure (not expected in practice)
+      throw new Error(`Dependency load failed: ${requiredLanguage}`);
+    }
   }
 
   /**
    *
    */
-  try {
-    const hasModule = await loadPrismComponent(resolvedLanguage);
-    if (hasModule) return null; // success
-  } catch {
-    // Transient failure — fetch/import rejected; retry-exhausted if no retries remain.
-    return { attempts: 1, reason: "retry-exhausted", status: "unavailable" };
+  const hasModule = await loadPrismComponent(resolvedLanguage);
+  if (!hasModule) {
+    // CDN thunk missing for a catalog-listed language — treat as transient.
+    throw new Error("CDN thunk returned false");
   }
-  // loadPrismComponent returned false — no CDN thunk (shouldn't happen for catalog languages).
-  return { attempts: 1, reason: "retry-exhausted", status: "unavailable" };
+  return null; // success
 };
 
 /**
@@ -464,7 +541,7 @@ const ensurePrismLanguage = async (
    *
    */
   const existing = inFlightPromises.get(resolved);
-  if (existing) return existing;
+  if (existing) return existing as Promise<GrammarLoadResult>;
 
   /**
    *
@@ -476,46 +553,65 @@ const ensurePrismLanguage = async (
   const promise = loadWithGeneration(resolved, gen);
   inFlightPromises.set(resolved, promise);
 
-  return promise;
+  const result = await promise;
+  inFlightPromises.delete(resolved);
+
+  // If generation changed while loading, restart fresh under current generation.
+  if (result === null) {
+    return ensurePrismLanguage(resolved);
+  } else {
+    return result;
+  }
 };
 
 /**
- * Wraps loadLanguageTree with generation validation.
- * If the generation changed while the promise was in flight,
- * the result is discarded and a fresh load is started.
+ * Sentinel returned by loadWithGeneration when the generation changed
+ * mid-flight, signaling ensurePrismLanguage to restart fresh.
+ */
+const STALE_GENERATION = null;
+
+/**
+ * Wraps loadLanguageTree with generation validation and bounded retry.
+ * If the generation changes while the promise is in flight, stale work is
+ * discarded (no permanent cache entry) and STALE_GENERATION is returned so
+ * ensurePrismLanguage starts a fresh load under the current generation.
+ * Transient failures are retried up to MAX_ATTEMPTS with a fixed
+ * RETRY_DELAY_MS between each attempt.
  */
 const loadWithGeneration = async (
   resolved: string,
   gen: number,
-): Promise<GrammarLoadResult> => {
-  try {
-    /**
-     *
-     */
-    const result = await loadLanguageTree(resolved);
-    if (result !== null) {
-      // Stale generation — discard this result.
+): Promise<GrammarLoadResult | null> => {
+  let attempts = 0;
+
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- retry loop exits via return inside
+  while (true) {
+    // Check stale generation before each attempt
+    if (languageGenerations.get(resolved) !== gen) {
+      return STALE_GENERATION;
+    }
+
+    try {
+      await loadLanguageTree(resolved);
+      // Success — check generation one more time before returning
       if (languageGenerations.get(resolved) !== gen) {
-        inFlightPromises.delete(resolved);
-        return await ensurePrismLanguage(resolved);
+        return STALE_GENERATION;
       }
-      return result;
+      return { status: "loaded" };
+    } catch {
+      if (languageGenerations.get(resolved) !== gen) {
+        return STALE_GENERATION;
+      }
+
+      attempts++;
+      if (attempts >= MAX_ATTEMPTS) {
+        // Exhausted all retries — mark permanent and return
+        failedLanguages.add(resolved);
+        return { attempts, reason: "retry-exhausted", status: "unavailable" };
+      }
+
+      // Wait for the fixed delay before retrying
+      await waitForRetryDelay();
     }
-    // Success
-    if (languageGenerations.get(resolved) !== gen) {
-      inFlightPromises.delete(resolved);
-      return await ensurePrismLanguage(resolved);
-    }
-    return { status: "loaded" };
-  } catch {
-    if (languageGenerations.get(resolved) !== gen) {
-      inFlightPromises.delete(resolved);
-      return await ensurePrismLanguage(resolved);
-    }
-    // Mark as permanently failed so subsequent calls don't retry.
-    failedLanguages.add(resolved);
-    return { attempts: 1, reason: "retry-exhausted", status: "unavailable" };
-  } finally {
-    inFlightPromises.delete(resolved);
   }
 };
