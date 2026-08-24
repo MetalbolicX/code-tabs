@@ -30,8 +30,13 @@ export interface Highlighter {
 
 /**
  * Outcome of a highlight request; "highlighted" means the grammar resolved and markup was produced.
+ * "unavailable" means the grammar could not be loaded after bounded retry (only possible when
+ * the Prism adapter's bounded-retry policy is enabled — WU3+).
  */
-export type HighlightOutcome = "highlighted" | "unsupported";
+export type HighlightOutcome =
+  | "highlighted"
+  | "unsupported"
+  | { attempts: number; reason: "fetch-disabled" | "retry-exhausted"; status: "unavailable" };
 
 /**
  * Everything the highlighter needs to colorize one <code-tab> instance.

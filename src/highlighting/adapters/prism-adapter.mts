@@ -114,10 +114,16 @@ const prismAdapter: GrammarRegistry & Highlighter = {
        *
        */
       const result = await ensurePrismLanguage(request.language);
-      if (result === "loaded") {
+      if (result.status === "loaded") {
         request.codeElement.className = `language-${request.language}`;
         (PrismCore as unknown as { highlightAllUnder: (node: Node) => void }).highlightAllUnder(request.root);
         return "highlighted";
+      } else if (result.status === "unavailable") {
+        // Transient failure after bounded retry — pass through with reason so
+        // code-tab can enrich the highlight-error detail.
+        request.codeElement.className = "language-none";
+        (PrismCore as unknown as { highlightAllUnder: (node: Node) => void }).highlightAllUnder(request.root);
+        return result;
       } else {
         request.codeElement.className = "language-none";
         (PrismCore as unknown as { highlightAllUnder: (node: Node) => void }).highlightAllUnder(request.root);

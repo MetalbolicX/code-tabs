@@ -15,20 +15,25 @@ describe("registerLanguage", () => {
 
   it("makes a previously unsupported language loadable", async () => {
     registerPrismGrammar("elixir", () => import("prismjs/components/prism-elixir.min.js"));
-    expect(await ensurePrismLanguage("elixir")).toBe("loaded");
+    const result = await ensurePrismLanguage("elixir") as { status: string };
+    expect(result.status).toBe("loaded");
   });
 
   it("recovers a language previously cached as unsupported", async () => {
     // "squirrel" is a real Prism language with no dependencies, not in the static map.
-    expect(await ensurePrismLanguage("squirrel")).toBe("unsupported");
+    const first = await ensurePrismLanguage("squirrel") as { status: string; reason: string };
+    expect(first.status).toBe("unsupported");
+    expect(first.reason).toBe("catalog-miss");
     registerPrismGrammar("squirrel", () => import("prismjs/components/prism-squirrel.min.js"));
-    expect(await ensurePrismLanguage("squirrel")).toBe("loaded");
+    const second = await ensurePrismLanguage("squirrel") as { status: string };
+    expect(second.status).toBe("loaded");
   });
 
   it("exports registerLanguage and routes it to the Prism adapter", async () => {
     expect(typeof registerLanguage).toBe("function");
     registerLanguage("erlang", () => import("prismjs/components/prism-erlang.min.js"));
-    expect(await ensurePrismLanguage("erlang")).toBe("loaded");
+    const result = await ensurePrismLanguage("erlang") as { status: string };
+    expect(result.status).toBe("loaded");
   });
 
   it("setHighlighter swaps the engine consumed by <code-tab>", async () => {
@@ -69,9 +74,15 @@ describe("setGrammarBaseUrl", () => {
   it("null disables auto-fetch", async () => {
     setGrammarBaseUrl(null);
     try {
-      const result = await ensurePrismLanguage("erlang");
-      // Without a registered thunk and with CDN disabled, erlang is unsupported
-      expect(result).toBe("unsupported");
+      const result = await ensurePrismLanguage("erlang") as {
+        status: string;
+        reason: string;
+        attempts: number;
+      };
+      // erlang is a catalog language; with CDN disabled it returns fetch-disabled
+      expect(result.status).toBe("unavailable");
+      expect(result.reason).toBe("fetch-disabled");
+      expect(result.attempts).toBe(0);
     } finally {
       setGrammarBaseUrl("https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/components/");
     }

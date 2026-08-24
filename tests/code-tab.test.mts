@@ -12,7 +12,7 @@ vi.mock("@/utils/prism-language-loader.mts", async (importOriginal) => {
   const actual = await importOriginal();
   return {
     ...actual,
-    ensurePrismLanguage: vi.fn().mockResolvedValue("unsupported" as const),
+    ensurePrismLanguage: vi.fn().mockResolvedValue({ reason: "catalog-miss", status: "unsupported" } as const),
     registerPrismGrammar: actual.registerPrismGrammar,
   };
 });
@@ -26,7 +26,7 @@ describe("CodeTab", () => {
     vi.useFakeTimers();
     // Reset mock state before each test
     vi.mocked(prismLoader.ensurePrismLanguage).mockClear();
-    vi.mocked(prismLoader.ensurePrismLanguage).mockResolvedValue("unsupported");
+    vi.mocked(prismLoader.ensurePrismLanguage).mockResolvedValue({ reason: "catalog-miss", status: "unsupported" });
   });
 
   afterEach(() => {
@@ -272,7 +272,7 @@ describe("CodeTab", () => {
   describe("highlight-state attribute", () => {
     it("transitions from pending to loaded when language loads successfully", async () => {
       vi.useFakeTimers();
-      vi.mocked(prismLoader.ensurePrismLanguage).mockImplementation(() => Promise.resolve("loaded" as const));
+      vi.mocked(prismLoader.ensurePrismLanguage).mockImplementation(() => Promise.resolve({ status: "loaded" } as const));
       const tab = new CodeTab();
       const template = document.createElement("template");
       template.innerHTML = "<code>console.log('hello')</code>";
@@ -285,12 +285,12 @@ describe("CodeTab", () => {
       expect(tab.getAttribute("highlight-state")).toBe("loaded");
       vi.useRealTimers();
       // restore default mock
-      vi.mocked(prismLoader.ensurePrismLanguage).mockResolvedValue("unsupported");
+      vi.mocked(prismLoader.ensurePrismLanguage).mockResolvedValue({ reason: "catalog-miss", status: "unsupported" });
     });
 
     it("transitions from pending to unsupported when language is not available", async () => {
       vi.useFakeTimers();
-      vi.mocked(prismLoader.ensurePrismLanguage).mockResolvedValueOnce("unsupported");
+      vi.mocked(prismLoader.ensurePrismLanguage).mockResolvedValueOnce({ reason: "catalog-miss", status: "unsupported" });
       const tab = new CodeTab();
       const template = document.createElement("template");
       template.innerHTML = "<code>notalang</code>";
@@ -309,7 +309,7 @@ describe("CodeTab", () => {
     it("dispatches highlight-error with language and composed:true when language is unsupported", async () => {
       // Disable fake timers for this test — use real async to flush microtasks
       vi.useRealTimers();
-      vi.mocked(prismLoader.ensurePrismLanguage).mockResolvedValueOnce("unsupported");
+      vi.mocked(prismLoader.ensurePrismLanguage).mockResolvedValueOnce({ reason: "catalog-miss", status: "unsupported" });
       const tab = new CodeTab();
       tab.setAttribute("data-language", "coolang");
       const template = document.createElement("template");
@@ -357,7 +357,7 @@ describe("CodeTab", () => {
     it("re-highlights an unsupported tab when a grammar is registered later", async () => {
       vi.useFakeTimers();
       // First call: grammar not registered yet → unsupported
-      vi.mocked(prismLoader.ensurePrismLanguage).mockResolvedValueOnce("unsupported");
+      vi.mocked(prismLoader.ensurePrismLanguage).mockResolvedValueOnce({ reason: "catalog-miss", status: "unsupported" });
       const tab = new CodeTab();
       tab.setAttribute("data-language", "elixir");
       const template = document.createElement("template");
@@ -374,7 +374,7 @@ describe("CodeTab", () => {
       const highlightCalls = [];
       vi.mocked(prismLoader.ensurePrismLanguage).mockImplementation(() => {
         highlightCalls.push("called");
-        return Promise.resolve("loaded" as const);
+        return Promise.resolve({ status: "loaded" } as const);
       });
       realRegisterPrismGrammar("elixir", () => Promise.resolve());
 
@@ -386,12 +386,12 @@ describe("CodeTab", () => {
       expect(tab.getAttribute("highlight-state")).toBe("loaded");
 
       vi.useRealTimers();
-      vi.mocked(prismLoader.ensurePrismLanguage).mockResolvedValue("unsupported");
+      vi.mocked(prismLoader.ensurePrismLanguage).mockResolvedValue({ reason: "catalog-miss", status: "unsupported" });
     });
 
     it("caps retry attempts at 3 and stops watching after the limit", async () => {
       vi.useFakeTimers();
-      vi.mocked(prismLoader.ensurePrismLanguage).mockResolvedValue("unsupported");
+      vi.mocked(prismLoader.ensurePrismLanguage).mockResolvedValue({ reason: "catalog-miss", status: "unsupported" });
       const tab = new CodeTab();
       tab.setAttribute("data-language", "elixir");
       const template = document.createElement("template");
@@ -413,7 +413,7 @@ describe("CodeTab", () => {
       expect(tab.getAttribute("highlight-state")).toBe("unsupported");
 
       vi.useRealTimers();
-      vi.mocked(prismLoader.ensurePrismLanguage).mockResolvedValue("unsupported");
+      vi.mocked(prismLoader.ensurePrismLanguage).mockResolvedValue({ reason: "catalog-miss", status: "unsupported" });
     });
   });
 });
