@@ -77,8 +77,9 @@ Notes:
 - Spec files use `.spec.ts` (not `.test.mts`) to make the harness boundary
   obvious in `git grep`.
 - The `validate` script (`pnpm run validate`) does NOT run e2e gates —
-  it only covers `lint` + `type-check`. For a one-command "everything
-  works" check, run `pnpm test:e2e:offline` separately.
+  it covers `lint` + `type-check` + `test:coverage` (the publication
+  coverage gate). For a one-command "everything works" check, run
+  `pnpm test:e2e:offline` separately.
 
 ---
 

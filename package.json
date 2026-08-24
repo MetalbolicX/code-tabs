@@ -15,7 +15,10 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "test:e2e:offline": "playwright test --grep-invert @online",
-    "validate": "pnpm run lint && pnpm run type-check"
+    "validate": "pnpm run lint && pnpm run type-check && pnpm run test:coverage",
+    "test:coverage": "vitest run --coverage",
+    "prepublishOnly": "pnpm run validate",
+    "prepack": "pnpm run tsdown:build"
   },
   "author": {
     "name": "José Martínez Santana"
@@ -48,7 +51,8 @@
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "typescript-eslint": "^8.67.0",
     "vite": "^8.2.1",
-    "vitest": "^4.1.10"
+    "vitest": "^4.1.10",
+    "@vitest/coverage-v8": "4.1.10"
   },
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.mts",
