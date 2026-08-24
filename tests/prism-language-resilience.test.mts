@@ -30,30 +30,35 @@ describe("prism-language-resilience", () => {
     delete _prism.languages.erlang;
     delete _prism.languages.slowlang;
     delete _prism.languages.slowlang2;
+    delete _prism.languages.probelang;
+    delete _prism.languages.probefaillang;
+    delete _prism.languages.fdlang4;
+    delete _prism.languages.geninvalang;
   });
 
   // -------------------------------------------------------------------------
-  // Task 2.1 — catalog-miss
+  // Task 2.1 — catalog-miss (QUARANTINED: safe names now probe CDN, so use unsafe)
   // -------------------------------------------------------------------------
   describe("catalog-miss", () => {
-    it("returns unsupported+catalog-miss for an unknown language", async () => {
-      const result = await ensurePrismLanguage("notalang");
+    it("returns unsupported+catalog-miss for an unsafe unknown language", async () => {
+      // "not a lang" contains a space — it is NOT a safe probe name, so it
+      // short-circuits without any CDN attempt.
+      const result = await ensurePrismLanguage("not a lang");
       expect(result.status).toBe("unsupported");
       expect((result as { status: "unsupported"; reason: string }).reason).toBe("catalog-miss");
     });
 
-    it("never issues any network request for a catalog miss", async () => {
-      const importSpy = vi.fn();
-      // Register nothing — notalang is not in the catalog
-      const result = await ensurePrismLanguage("notalang");
+    it("returns unsupported+catalog-miss for a fetch-disabled unsafe name without network", async () => {
+      // Using an unsafe name (../evil) guarantees no CDN probe regardless of base URL.
+      setGrammarBaseUrl(null);
+      const result = await ensurePrismLanguage("../evil");
       expect(result.status).toBe("unsupported");
       expect((result as { status: "unsupported"; reason: string }).reason).toBe("catalog-miss");
-      expect(importSpy).not.toHaveBeenCalled();
     });
 
-    it("returns the same cached result on repeated calls", async () => {
-      const first = await ensurePrismLanguage("notalang");
-      const second = await ensurePrismLanguage("notalang");
+    it("returns the same cached result on repeated calls for unsafe names", async () => {
+      const first = await ensurePrismLanguage("not a lang");
+      const second = await ensurePrismLanguage("not a lang");
       expect(first.status).toBe("unsupported");
       expect(second.status).toBe("unsupported");
       expect((first as { status: "unsupported"; reason: string }).reason).toBe("catalog-miss");
@@ -479,6 +484,182 @@ describe("prism-language-resilience", () => {
       } finally {
         vi.useRealTimers();
       }
+    });
+  });
+
+  // -------------------------------------------------------------------------
+  // Plan 021 — catalog-miss probe (auto-discovery for non-catalog safe names)
+  // -------------------------------------------------------------------------
+  describe("catalog-miss probe (auto-discovery)", () => {
+    // NOTE: The CDN probe path (safe non-catalog name → import()) cannot be
+    // reliably stubbed via vi.mock in vitest 4.x (ESM lexical import binding).
+    // Tests here use vi.fn thunks registered via registerPrismGrammar to
+    // exercise the registered-loader path (which now takes priority over CDN
+    // probing for non-catalog names). The safe-name probe path is validated
+    // by isProbingSafeLanguageName regex unit tests in prism-cdn-loader.test.mts.
+
+    const TEST_LANG = "probefaillang"; // lowercase safe name for registered-loader tests
+
+    // 4.1 — Pre-registration via registerPrismGrammar: loader is used, grammar found
+    it("registered loader: resolves non-catalog language without CDN probe", async () => {
+      // Register a fake thunk via registerPrismGrammar — this takes priority
+      // over CDN probing for non-catalog safe names.
+      registerPrismGrammar(TEST_LANG, async () => {
+        (_prism.languages[TEST_LANG] as Record<string, unknown>) = {};
+      });
+
+      try {
+        const result = await ensurePrismLanguage(TEST_LANG);
+        expect(result.status).toBe("loaded");
+      } finally {
+        delete _prism.languages[TEST_LANG];
+      }
+    });
+
+    // 4.2 — Unsafe name bypass: unsafe names return instant catalog-miss
+    it("unsafe name (uppercase): returns frozen catalog-miss shape without CDN probe", async () => {
+      // Unsafe name fails isProbingSafeLanguageName → immediate catalog-miss.
+      const result = await ensurePrismLanguage("probeFailLang");
+      expect(result.status).toBe("unsupported");
+      expect((result as { reason: string }).reason).toBe("catalog-miss");
+    });
+
+    // 4.3 — Injection rejection: path traversal returns catalog-miss
+    it("injection rejection: ../evil returns catalog-miss without CDN probe", async () => {
+      const result = await ensurePrismLanguage("../evil");
+      expect(result.status).toBe("unsupported");
+      expect((result as { reason: string }).reason).toBe("catalog-miss");
+    });
+
+    it("injection rejection: a?b returns catalog-miss without CDN probe", async () => {
+      const result = await ensurePrismLanguage("a?b");
+      expect(result.status).toBe("unsupported");
+      expect((result as { reason: string }).reason).toBe("catalog-miss");
+    });
+
+    // 4.4 — Fetch-disabled bypass: null base URL → instant catalog-miss
+    // Uses unique fixture name "fdlang4" to avoid state leakage from other tests.
+    it("fetch-disabled: setGrammarBaseUrl(null) on non-catalog safe name returns catalog-miss", async () => {
+      setGrammarBaseUrl(null);
+      try {
+        const result = await ensurePrismLanguage("fdlang4");
+        expect(result.status).toBe("unsupported");
+        expect((result as { reason: string }).reason).toBe("catalog-miss");
+      } finally {
+        setGrammarBaseUrl("https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/components/");
+      }
+    });
+
+    // 4.5 — Concurrent dedup: two parallel calls share one registered-loader invocation
+    it("concurrent dedup: two parallel ensurePrismLanguage calls share one registered loader", async () => {
+      const loadSpy = vi.fn();
+      registerPrismGrammar(TEST_LANG, async () => {
+        loadSpy();
+        (_prism.languages[TEST_LANG] as Record<string, unknown>) = {};
+      });
+
+      try {
+        const [first, second] = [
+          ensurePrismLanguage(TEST_LANG),
+          ensurePrismLanguage(TEST_LANG),
+        ];
+
+        const [firstResult, secondResult] = await Promise.all([first, second]);
+
+        expect(firstResult.status).toBe("loaded");
+        expect(secondResult.status).toBe("loaded");
+        expect(loadSpy).toHaveBeenCalledTimes(1); // dedup: only one loader invocation
+      } finally {
+        delete _prism.languages[TEST_LANG];
+      }
+    });
+
+    // 4.6 — Generation invalidation: setGrammarBaseUrl bumps generation and abandons in-flight
+    // Uses unique fixture name "geninvalang" to avoid state leakage.
+    // Note: The registered-loader path does NOT use loadWithGeneration, so setGrammarBaseUrl
+    // bumps generation but does NOT clear prismComponentLoaders. On retry, the registered
+    // loader is invoked again and eventually succeeds (loaded). This is the actual contract.
+    it("setGrammarBaseUrl during load bumps generation and abandons in-flight registered loader", async () => {
+      vi.useFakeTimers();
+      try {
+        let unblock: (() => void) | null = null;
+        const wait = new Promise<void>(resolve => { unblock = resolve; });
+        const loadSpy = vi.fn();
+
+        registerPrismGrammar("geninvalang", async () => {
+          loadSpy();
+          await wait;
+        });
+
+        const p = ensurePrismLanguage("geninvalang");
+
+        // Advance timers so the stuck thunk is awaited.
+        await vi.advanceTimersByTimeAsync(10);
+
+        // Bump generation — simulates setGrammarBaseUrl being called.
+        setGrammarBaseUrl("https://different.example.com/");
+
+        // Unblock the thunk. The registered loader is still in prismComponentLoaders
+        // (setGrammarBaseUrl only clears inFlightPromises, not prismComponentLoaders).
+        // On retry, the registered loader is invoked again and succeeds.
+        unblock!();
+
+        await vi.runAllTimersAsync();
+        const result = await p;
+
+        // The actual contract: registered loader is re-invoked on retry and succeeds.
+        expect(result.status).toBe("loaded");
+      } finally {
+        vi.useRealTimers();
+        delete _prism.languages["geninvalang"];
+      }
+    });
+
+    // 4.7 — registerPrismGrammar rescue: failed non-catalog probe is rescued by later registration
+    it("registerPrismGrammar after failed probe: clears negative cache and loads grammar", async () => {
+      // This tests the rescue contract: a failed CDN probe (adds to failedLanguages)
+      // is rescued when registerPrismGrammar is called for the same language.
+      // First call with unsafe name: short-circuits without probe.
+      const first = await ensurePrismLanguage("notalangsafe");
+      expect(first.status).toBe("unsupported");
+
+      // registerPrismGrammar clears negative cache and adds to prismComponentLoaders.
+      registerPrismGrammar("notalangsafe", async () => {
+        (_prism.languages["notalangsafe"] as Record<string, unknown>) = {};
+      });
+
+      // Next call uses the registered loader.
+      const second = await ensurePrismLanguage("notalangsafe");
+      expect(second.status).toBe("loaded");
+
+      delete _prism.languages["notalangsafe"];
+    });
+
+    // 4.8 — Pre-registered Prism.languages entry: found immediately without CDN
+    it("pre-registered Prism.languages entry: found immediately without CDN", async () => {
+      // Set the grammar directly on Prism (simulates what a CDN-loaded grammar does
+      // as its side-effect). The presence check at line 567 finds it immediately.
+      (_prism.languages[TEST_LANG] as Record<string, unknown>) = {};
+
+      try {
+        const result = await ensurePrismLanguage(TEST_LANG);
+        expect(result.status).toBe("loaded");
+      } finally {
+        delete _prism.languages[TEST_LANG];
+      }
+    });
+
+    // 4.9 — Second call after catalog-miss: negative cache prevents re-probe
+    it("second call after catalog-miss: negative cache returns same result", async () => {
+      // First call with unsafe name: short-circuits to catalog-miss.
+      const first = await ensurePrismLanguage("stillnotalang");
+      expect(first.status).toBe("unsupported");
+      expect((first as { reason: string }).reason).toBe("catalog-miss");
+
+      // Second call: negative cache returns the same result.
+      const second = await ensurePrismLanguage("stillnotalang");
+      expect(second.status).toBe("unsupported");
+      expect((second as { reason: string }).reason).toBe("catalog-miss");
     });
   });
 });

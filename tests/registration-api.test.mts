@@ -99,7 +99,9 @@ describe("setGrammarBaseUrl", () => {
   });
 
   it("returns unsupported for catalog-miss languages regardless of base URL", async () => {
-    const result = await ensurePrismLanguage("notalang") as {
+    // "not a lang" contains a space — it is NOT a safe probe name,
+    // so it short-circuits to catalog-miss without any CDN attempt.
+    const result = await ensurePrismLanguage("not a lang") as {
       status: string;
       reason: string;
     };

@@ -73,6 +73,24 @@ window.codeTabs.setGrammarBaseUrl("https://my-cdn.example.com/components/");
 
 If a fetch is blocked or fails, the tab renders as plain text with `highlight-state="unsupported"` and a `highlight-error` event is dispatched (see below). **Bounded retry** applies to catalog-language CDN failures: up to 3 attempts with a fixed 1 s delay between each attempt. After exhaustion, `highlight-state` becomes `"unsupported"` and no further automatic retries occur on the same page load.
 
+#### Auto-discovery for custom grammars
+
+For non-catalog language names that are safe (lowercase `a-z0-9` with optional hyphens, e.g. `elixir`, `brainfuck`, `pure-basic`), the loader probes the configured grammar base URL once when fetching is enabled. This allows private CDN setups without calling `registerLanguage` per grammar:
+
+```js
+// Host prism-{name}.min.js files that self-register on the Prism global
+// e.g. a file containing: Prism.languages["my-lang"] = { /* tokens */ };
+
+setGrammarBaseUrl("https://my-private-cdn.example.com/components/");
+// No registerLanguage call needed — the loader probes once per safe name.
+```
+
+**Behavior:**
+- One CDN probe per safe non-catalog name per session (negative cache prevents repeated probes).
+- A failed probe (404, parse error, or grammar absence) is cached until `registerLanguage` is called for that name.
+- `setGrammarBaseUrl(null)` opts out entirely — all non-catalog names return `catalog-miss` immediately.
+- Names are restricted to `^[a-z0-9]+(?:-[a-z0-9]+)*$` — unsafe characters (spaces, path traversal, etc.) are rejected without network access.
+
 #### Advanced: Global Prism + autoloader
 
 Load Prism core and the official autoloader plugin from CDN alongside the component. Useful when you already run your own global Prism with an autoloader setup.

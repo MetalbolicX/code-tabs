@@ -78,6 +78,73 @@ describe("prism-cdn-loader", () => {
     });
   });
 
+  describe("isProbingSafeLanguageName", () => {
+    it("returns true for erlang (lowercase word)", async () => {
+      const cdn = await import("@/utils/prism-cdn-loader.mjs");
+      expect(cdn.isProbingSafeLanguageName("erlang")).toBe(true);
+    });
+
+    it("returns true for brainfuck (lowercase word)", async () => {
+      const cdn = await import("@/utils/prism-cdn-loader.mjs");
+      expect(cdn.isProbingSafeLanguageName("brainfuck")).toBe(true);
+    });
+
+    it("returns true for pure-basic (hyphenated lowercase word)", async () => {
+      const cdn = await import("@/utils/prism-cdn-loader.mjs");
+      expect(cdn.isProbingSafeLanguageName("pure-basic")).toBe(true);
+    });
+
+    it("returns false for ../evil (path traversal)", async () => {
+      const cdn = await import("@/utils/prism-cdn-loader.mjs");
+      expect(cdn.isProbingSafeLanguageName("../evil")).toBe(false);
+    });
+
+    it("returns false for a?b (contains ?)", async () => {
+      const cdn = await import("@/utils/prism-cdn-loader.mjs");
+      expect(cdn.isProbingSafeLanguageName("a?b")).toBe(false);
+    });
+
+    it("returns false for a b (contains space)", async () => {
+      const cdn = await import("@/utils/prism-cdn-loader.mjs");
+      expect(cdn.isProbingSafeLanguageName("a b")).toBe(false);
+    });
+
+    it("returns false for `a;b` (contains semicolon)", async () => {
+      const cdn = await import("@/utils/prism-cdn-loader.mjs");
+      expect(cdn.isProbingSafeLanguageName("`a;b")).toBe(false);
+    });
+
+    it("returns false for A-B (uppercase)", async () => {
+      const cdn = await import("@/utils/prism-cdn-loader.mjs");
+      expect(cdn.isProbingSafeLanguageName("A-B")).toBe(false);
+    });
+
+    it("returns false for empty string", async () => {
+      const cdn = await import("@/utils/prism-cdn-loader.mjs");
+      expect(cdn.isProbingSafeLanguageName("")).toBe(false);
+    });
+
+    it("returns false for name containing /", async () => {
+      const cdn = await import("@/utils/prism-cdn-loader.mjs");
+      expect(cdn.isProbingSafeLanguageName("a/b")).toBe(false);
+    });
+
+    it("returns false for name containing backslash", async () => {
+      const cdn = await import("@/utils/prism-cdn-loader.mjs");
+      expect(cdn.isProbingSafeLanguageName("a\\b")).toBe(false);
+    });
+
+    it("returns false for name containing #", async () => {
+      const cdn = await import("@/utils/prism-cdn-loader.mjs");
+      expect(cdn.isProbingSafeLanguageName("a#b")).toBe(false);
+    });
+
+    it("returns false for name containing &", async () => {
+      const cdn = await import("@/utils/prism-cdn-loader.mjs");
+      expect(cdn.isProbingSafeLanguageName("a&b")).toBe(false);
+    });
+  });
+
   describe("map-miss fallback", () => {
     it("registered thunks keep priority: CDN is not consulted for a registered language", async () => {
       const cdn = await import("@/utils/prism-cdn-loader.mjs");

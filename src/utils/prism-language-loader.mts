@@ -2,7 +2,7 @@ import Prism from "prismjs";
 import prismComponentsRaw from "prismjs/components.json" with { type: "json" };
 
 import { notifyGrammarRegistered } from "@/highlighting/grammar-events.mjs";
-import { isCatalogLanguage, resolveCdnThunk, setBaseUrl } from "@/utils/prism-cdn-loader.mjs";
+import { buildGrammarUrl, isCatalogLanguage, isFetchEnabled, isProbingSafeLanguageName, resolveCdnThunk, setBaseUrl } from "@/utils/prism-cdn-loader.mjs";
 
 /**
  * Reason a grammar could not be made available.
@@ -495,6 +495,63 @@ const loadLanguageTree = async (resolvedLanguage: string): Promise<null> => {
  * @param language - The language identifier to ensure (normalized via resolveLanguage).
  * @returns A promise that resolves to a GrammarLoadResult.
  */
+
+/**
+ * Probes the configured grammar base URL once for a non-catalog safe language.
+ * ONE import attempt only — no retry loop (a 404 would cost 3 seconds if we
+ * retried). On import resolution we verify the grammar actually landed on
+ * `Prism.languages` before declaring success.
+ *
+ * Generation validation mirrors `loadWithGeneration`: if the generation changes
+ * mid-flight (setGrammarBaseUrl or registerPrismGrammar called), the probe
+ * is abandoned and STALE_GENERATION is returned so ensurePrismLanguage restarts
+ * under the current generation.
+ *
+ * @param resolved - Canonical language name (already resolved via resolveLanguage).
+ * @param gen - Generation snapshot at probe start.
+ * @returns GrammarLoadResult on success/failure; STALE_GENERATION (null) if abandoned.
+ */
+const probeLanguage = async (
+  resolved: string,
+  gen: number,
+): Promise<GrammarLoadResult | null> => {
+  // Build the probe URL (same formula as catalog CDN thunk).
+  const url = buildGrammarUrl(resolved);
+  if (url === null) {
+    // Fetch was disabled after the initial check — treat as abandoned.
+    return STALE_GENERATION;
+  }
+
+  try {
+    // Single dynamic import — no retry.
+    await import(/* @vite-ignore */ url);
+
+    // Generation may have changed during the async import.
+    if (languageGenerations.get(resolved) !== gen) {
+      return STALE_GENERATION;
+    }
+
+    // Verify the grammar actually landed on the Prism global.
+    // A bare import resolve (HTTP 200 with HTML body, or a JS file that
+    // registers nothing) is NOT a successful probe.
+    if (!prismLanguagesTyped[resolved]) {
+      failedLanguages.add(resolved);
+      return { reason: "catalog-miss", status: "unsupported" };
+    }
+
+    notifyGrammarRegistered(resolved);
+    return { status: "loaded" };
+  } catch {
+    // Generation may have changed during the async import.
+    if (languageGenerations.get(resolved) !== gen) {
+      return STALE_GENERATION;
+    }
+
+    failedLanguages.add(resolved);
+    return { reason: "catalog-miss", status: "unsupported" };
+  }
+};
+
 export /**
         *
         */
@@ -511,8 +568,48 @@ const ensurePrismLanguage = async (
     return { status: "loaded" };
   }
 
-  // 2. Catalog-miss → permanently unsupported; never touches network.
+  // 2. Non-catalog: check registered loaders first, then probe CDN if enabled.
   if (!isCatalogLanguage(resolved)) {
+    // A grammar registered via registerPrismGrammar takes priority over CDN probing.
+    // This ensures registerLanguage rescue works for non-catalog safe names.
+    if (resolved in prismComponentLoaders) {
+      try {
+        await prismComponentLoaders[resolved]();
+        return { status: "loaded" };
+      } catch {
+        // Loader threw (e.g. module not found) — fall through to probe.
+      }
+    }
+
+    // Conditions to attempt a probe: fetching enabled, safe name, not already failed.
+    if (
+      isFetchEnabled() &&
+      isProbingSafeLanguageName(resolved) &&
+      !failedLanguages.has(resolved)
+    ) {
+      // Concurrent dedup: share one in-flight promise.
+      const existing = inFlightPromises.get(resolved);
+      if (existing) return existing as Promise<GrammarLoadResult>;
+
+      // Initialize generation atomically BEFORE the probe so that a fresh
+      // safe probe (languageGenerations.get returns undefined → 0) does not
+      // see a false stale mismatch (undefined !== 0) and recurse forever.
+      const gen = (languageGenerations.get(resolved) ?? 0) + 0;
+      languageGenerations.set(resolved, gen);
+      const promise = probeLanguage(resolved, gen);
+      inFlightPromises.set(resolved, promise);
+
+      const result = await promise;
+      inFlightPromises.delete(resolved);
+
+      // Generation changed → retry under current generation.
+      if (result === null) {
+        return ensurePrismLanguage(resolved);
+      }
+      return result;
+    }
+
+    // Unsafe name, fetch disabled, or already in negative cache.
     failedLanguages.add(resolved);
     return { reason: "catalog-miss", status: "unsupported" };
   }
