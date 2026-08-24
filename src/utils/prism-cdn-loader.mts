@@ -69,9 +69,9 @@ const resolveCdnThunk = (
   return () =>
     Promise.race([
       import(/* @vite-ignore */ url),
-      new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error("CDN import timed out")), CDN_TIMEOUT_MS),
-      ),
+      new Promise<never>((_, reject) => {
+        setTimeout(() => { reject(new Error("CDN import timed out")); }, CDN_TIMEOUT_MS);
+      }),
     ]);
 };
 
