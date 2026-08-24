@@ -28,7 +28,7 @@ export default defineConfig({
     {
       command: `pnpm run tsdown:build && pnpm exec serve -l ${PORT_ARTIFACT} --no-clipboard .`,
       url: `http://localhost:${PORT_ARTIFACT}`,
-      timeout: 60_000,
+      timeout: 180_000,
       reuseExistingServer: !process.env.CI,
       stdout: "ignore",
       stderr: "pipe",

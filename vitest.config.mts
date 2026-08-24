@@ -14,5 +14,13 @@ export default defineConfig({
       "**/tests-e2e/**",
     ],
     testTimeout: 30_000,
+    environmentOptions: {
+      happyDOM: {
+        settings: {
+          disableCSSFileLoading: true,
+          handleDisabledFileLoadingAsSuccess: true,
+        },
+      },
+    },
   },
 });

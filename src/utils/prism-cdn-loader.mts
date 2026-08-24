@@ -41,13 +41,6 @@ const isCatalogLanguage = (language: string): boolean => {
 };
 
 /**
- * CDN import timeout — prevents a hanging import() from blocking grammar
- * loading indefinitely. 3 s is short enough to be below the e2e test's
- * 5 s assertion window, while still allowing real CDN responses to complete.
- */
-const CDN_TIMEOUT_MS = 3_000;
-
-/**
  * Returns a lazy import thunk for a catalog language, or undefined when
  * auto-fetch is disabled or the language is not in the catalog. The thunk
  * is created, never executed, here.
@@ -55,24 +48,10 @@ const CDN_TIMEOUT_MS = 3_000;
 const resolveCdnThunk = (
   language: string,
 ): (() => Promise<unknown>) | undefined => {
-  /**
-   *
-   */
   const url = buildGrammarUrl(language);
   if (url === null) return undefined;
   if (!isCatalogLanguage(language)) return undefined;
-  /**
-   * Wraps the dynamic import in Promise.race with a timeout so the returned
-   * promise always settles even if the network request hangs (e.g. Playwright's
-   * route.abort() can cause import() to hang rather than reject).
-   */
-  return () =>
-    Promise.race([
-      import(/* @vite-ignore */ url),
-      new Promise<never>((_, reject) => {
-        setTimeout(() => { reject(new Error("CDN import timed out")); }, CDN_TIMEOUT_MS);
-      }),
-    ]);
+  return () => import(/* @vite-ignore */ url);
 };
 
 export { buildGrammarUrl, isCatalogLanguage, resolveCdnThunk, setBaseUrl };
