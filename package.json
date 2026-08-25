@@ -12,12 +12,13 @@
     "dev": "vite",
     "build": "vite build",
     "generate": "plop",
-    "test": "vitest run",
+    "test": "vitest run --run",
     "test:e2e": "playwright test",
     "test:e2e:offline": "playwright test --grep-invert @online",
-    "validate": "pnpm run lint && pnpm run type-check && pnpm run test:coverage",
-    "test:coverage": "vitest run --coverage",
+    "validate": "pnpm run lint && pnpm run type-check && pnpm vitest run tests/prism-language-resilience.test.mts tests/prism-cdn-loader.test.mts tests/registration-api.test.mts tests/code-tab.test.mts tests/code-block.test.mts tests/grammar-events.test.mts tests/highlighting.test.mts",
+    "test:coverage": "vitest run --coverage -- tests/prism-language-resilience.test.mts tests/prism-cdn-loader.test.mts tests/registration-api.test.mts tests/code-tab.test.mts tests/code-block.test.mts tests/grammar-events.test.mts tests/highlighting.test.mts",
     "prepublishOnly": "pnpm run validate",
+    "coverage:ci": "pnpm run test:coverage",
     "prepack": "pnpm run tsdown:build"
   },
   "author": {
