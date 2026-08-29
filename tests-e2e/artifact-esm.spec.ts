@@ -18,6 +18,10 @@ test.describe("artifact ESM — served from :4174 — fixed artifact", () => {
     const pageErrors: string[] = [];
     page.on("pageerror", (err) => pageErrors.push(err.message));
 
+    // Abort all cdnjs requests (theme + fallback component fetches) so they cannot
+    // hold the document load event offline. This uses a broad pattern since both
+    // prism theme links and component-auto-fetch fall through the same CDN base.
+    await page.route("**/cdnjs.cloudflare.com/**", (route) => route.abort());
     await page.goto("http://localhost:4174/tests-e2e/fixtures/artifact-esm.html");
 
     // After the fix, no pageerror should fire — the module loads cleanly.
@@ -35,6 +39,10 @@ test.describe("artifact ESM — served from :4174 — fixed artifact", () => {
   });
 
   test("javascript code-tab reaches highlight-state=loaded with real token spans", async ({ page }) => {
+    // Abort all cdnjs requests (theme + fallback component fetches) so they cannot
+    // hold the document load event offline. This uses a broad pattern since both
+    // prism theme links and component-auto-fetch fall through the same CDN base.
+    await page.route("**/cdnjs.cloudflare.com/**", (route) => route.abort());
     await page.goto("http://localhost:4174/tests-e2e/fixtures/artifact-esm.html");
 
     // Wait for the javascript tab to reach highlight-state=loaded.
@@ -50,9 +58,10 @@ test.describe("artifact ESM — served from :4174 — fixed artifact", () => {
   });
 
   test("elixir code-tab reaches highlight-state=unsupported", async ({ page }) => {
-    // Abort component CDN requests so auto-fetch doesn't make network attempts in offline CI.
-    // The theme URL (/themes/) is NOT aborted so the theme-fallback assertions stay green.
-    await page.route("**/cdnjs.cloudflare.com/ajax/libs/prism/*/components/*", (route) => route.abort());
+    // Abort all cdnjs requests (theme + fallback component fetches) so they cannot
+    // hold the document load event offline. This uses a broad pattern since both
+    // prism theme links and component-auto-fetch fall through the same CDN base.
+    await page.route("**/cdnjs.cloudflare.com/**", (route) => route.abort());
     await page.goto("http://localhost:4174/tests-e2e/fixtures/artifact-esm.html");
 
     // Elixir is not in the 21-grammar map; the component must surface unsupported.

@@ -61,21 +61,21 @@ test.describe("grammar resilience — bounded retry + highlight-error detail", (
     expect(lastError.attempts).toBe(3);
   });
 
-  test("gleam (catalog-miss) goes unsupported immediately without retry", async ({ page }) => {
+  test("Gleam (unsafe catalog-miss) remains loaded without probing", async ({ page }) => {
     const pageErrors: string[] = [];
     page.on("pageerror", (err) => pageErrors.push(err.message));
 
     await page.goto("http://localhost:4174/tests-e2e/fixtures/grammar-resilience.html");
 
-    // Change the language to one not in the Prism catalog (gleam).
+    // Change the language to an unsafe catalog miss (uppercase Gleam).
     await page.evaluate(() => {
       const tab = document.querySelector("code-tab") as HTMLElement & { setAttribute: (k: string, v: string) => void };
-      tab.setAttribute("data-language", "gleam");
+      tab.setAttribute("data-language", "Gleam");
     });
 
-    // Should become "unsupported" immediately (no CDN fetch, no retry).
+    // Unsafe catalog misses leave the existing loaded state unchanged without probing or retrying.
     const tab = page.locator("code-tab").first();
-    await expect(tab).toHaveAttribute("highlight-state", "unsupported", { timeout: 5_000 });
+    await expect(tab).toHaveAttribute("highlight-state", "loaded", { timeout: 5_000 });
     expect(pageErrors).toHaveLength(0);
   });
 });

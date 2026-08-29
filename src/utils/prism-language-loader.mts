@@ -644,6 +644,7 @@ const ensurePrismLanguage = async (
    *
    */
   const gen = languageGenerations.get(resolved) ?? 0;
+  languageGenerations.set(resolved, gen);
   /**
    *
    */

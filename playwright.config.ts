@@ -26,7 +26,7 @@ export default defineConfig({
       stderr: "pipe",
     },
     {
-      command: `pnpm run tsdown:build && pnpm exec serve -l ${PORT_ARTIFACT} --no-clipboard .`,
+      command: `pnpm run tsdown:build && python3 -m http.server ${PORT_ARTIFACT}`,
       url: `http://localhost:${PORT_ARTIFACT}`,
       timeout: 180_000,
       reuseExistingServer: !process.env.CI,
